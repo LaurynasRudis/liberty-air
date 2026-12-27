@@ -103,13 +103,15 @@ static int addAudioRows(int page){
         music|=!memcmp(a->data[j].label,"MO_MUS",7);
     }
     if(!sfx || !music || a->count==32)return 0;
-    // Keep existing rows and the end marker. Drop the spacer first on crowded pages.
+    // At 30 entries (including the end marker) the pause footer clips the
+    // last setting. Skip our optional divider before that happens.
+    const int spacer = a->count + LA_COUNT + 1 <= 29;
     static const BYTE priority[]={LA_APP,LA_PICK,LA_OPEN,LA_GAIN,LA_VISIBLE,LA_PLAY,LA_BREAK,LA_STAY,
                                   LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_ZIT,LA_OUTPUT,LA_RESET};
     _Static_assert(sizeof(priority)==LA_COUNT,"Menu priorities");
     int slots=32-a->count;
     AirOption end=a->data[a->count-1];
-    for(int j=slots>LA_COUNT?-1:0;j<LA_COUNT && j<slots;j++){
+    for(int j=spacer?-1:0;j<LA_COUNT && j<slots;j++){
         AirOption *last=appendAudio(a,0);
         *last=end;
         AirOption *o=a->data+a->count-2;

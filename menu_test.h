@@ -20,6 +20,7 @@ static int testMenus(int snapshots){
     autoplay=1;zitReady=1;djMin=3;djMax=5;liveLevel=220;
     assert(fillAudio(4)==104 && !menuFills);
     int rows[2]={14,13};if(snapshots>=2){rows[0]=12;rows[1]=11;}
+    int start[2];
     for(int k=0;k<2;k++){
         int id=k?60:7;testCurrent=id;
         AirPage *page=mockScreens+id;strcpy(page->header,"MH_AUD");
@@ -36,13 +37,19 @@ static int testMenus(int snapshots){
         AirOption old[16];memcpy(old,a->data,n*sizeof(AirOption));
         a->data[n-1].action=0;assert(!addAudioRows(id));a->data[n-1].action=46;
         assert(fillAudio(0)==100 && fillAudio(0)==100);
-        assert(a->count==n+LA_COUNT+1 && a->capacity==32);
+        const int spacer=(n<14);
+        start[k]=n-1+spacer;
+        assert(a->count==n+LA_COUNT+spacer && a->count<=29 && a->capacity==32);
         assert(!memcmp(old,a->data,(n-1)*sizeof(AirOption)));
         assert(!memcmp(old+n-1,a->data+a->count-1,sizeof(AirOption)));
         BYTE adjusted=0;
         assert(scrollAudio(0,-92,1,&adjusted)==1 && adjusted==1);
         assert(!wcscmp(showAudio(0,id,1,1),L"Existing option"));
-        assert(audioRow(id,-1)<0 && audioRow(id,a->count)<0 && audioRow(id,n-1)<0);
+        assert(audioRow(id,-1)<0 && audioRow(id,a->count)<0);
+        if(spacer)assert(audioRow(id,n-1)<0 && a->data[n-1].display==100);
+        assert(audioRow(id,a->count-2)==LA_RESET);
+        int original=n;
+        n=start[k];
         for(int i=0;i<LA_COUNT;i++){
             assert(audioRow(id,n+i)==i && wcslen(showAudio(0,id,1,n+i))>0);
             if(i==LA_PICK){
@@ -69,15 +76,15 @@ static int testMenus(int snapshots){
         assert(!menuFailures && GetPrivateProfileIntW(L"Radio",L"StereoOpacity",0,menuPath)==70);
         assert(rdsMode==1 && GetPrivateProfileIntW(L"Radio",L"RDS",0,menuPath)==1);
         if(k==0)editRadio(LA_POS,1);
-        else assert(!wcscmp(showAudio(0,7,1,rows[0]+LA_POS),L"Lower Right"));
+        else assert(!wcscmp(showAudio(0,7,1,start[0]+LA_POS),L"Lower Right"));
         printf("PASS %s page %d, %d original entries, %d new controls, original rows and end marker intact\n",
-               snapshots>=2?"stock":snapshots?"FusionFix":"synthetic",id,n,LA_COUNT);
+               snapshots>=2?"stock":snapshots?"FusionFix":"synthetic",id,original,LA_COUNT);
     }
     testCurrent=7;editRadio(LA_STAY,1);
-    assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_STAY),L"Always On"));
+    assert(!wcscmp(showAudio(0,60,1,start[1]+LA_STAY),L"Always On"));
     assert(GetPrivateProfileIntW(L"Radio",L"RDS",0,menuPath)==2);
     testCurrent=7;editRadio(LA_POS,-1);
-    assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_POS),L"Bottom Center"));
+    assert(!wcscmp(showAudio(0,60,1,start[1]+LA_POS),L"Bottom Center"));
     assert(GetPrivateProfileIntW(L"Radio",L"StereoPosition",-1,menuPath)==5);
     assert(parsePlayer("10")==10 && parsePlayer("8")==8 && parsePlayer("9")==9);
     assert(parsePlayer("11")==-1 && parsePlayer("1x")==-1 && parsePlayer("01")==-1 && parsePlayer("-1")==-1);
@@ -93,7 +100,7 @@ static int testMenus(int snapshots){
         editRadio(LA_APP,1);
         assert(chosenPlayer==expected[j%playerChoices] && nextPlayer(chosenPlayer,-1)==expected[j-1]);
         assert(GetPrivateProfileIntW(L"Radio",L"MusicApp",-1,menuPath)==chosenPlayer);
-        assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_APP),chosenPlayer==CUSTOM_PLAYER?customCaption:players[chosenPlayer].label));
+        assert(!wcscmp(showAudio(0,60,1,start[1]+LA_APP),chosenPlayer==CUSTOM_PLAYER?customCaption:players[chosenPlayer].label));
     }
     if(customFile[0]){
         LONG original=openPlayer;
@@ -130,7 +137,8 @@ static int testMenus(int snapshots){
         strcpy(shared->data[2].label,"MO_SFX");
         AirOption before[32];memcpy(before,shared->data,sizeof(before));
         assert(fillAudio(8)==108 && fillAudio(8)==108);
-        assert(shared->count==(count+LA_COUNT+1>32?32:count+LA_COUNT+1));
+        int total=count+LA_COUNT+(count<14);
+        assert(shared->count==(total>32?32:total));
         assert(!memcmp(before,shared->data,(count-1)*sizeof(AirOption)));
         assert(shared->data[shared->count-1].action==46);
         assert(!wcscmp(showAudio(8,7,1,0),L"Existing option"));
