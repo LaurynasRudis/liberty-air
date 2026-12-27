@@ -11,7 +11,7 @@ using System.IO.Compression;
 using Microsoft.Win32;
 
 static partial class Install {
- public static readonly string[] Players={"Spotify","Media Player","Apple Music","VLC","WMP Legacy","foobar2000","MusicBee","AIMP"};
+ public static readonly string[] Players={"Spotify","Media Player","Apple Music","VLC","WMP Legacy","foobar2000","MusicBee","AIMP","Custom desktop app"};
  public static readonly string[] Files={"LibertyAir2.ini","LibertyAirClock.exe","LibertyAirRoute.exe","LibertyAirScreen.exe","LibertyAirSeed.bin","LibertyAir2.asi"};
  public static readonly string Music=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),@"Rockstar Games\GTA IV\User Music");
  public static readonly string Backups=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LibertyAir\Backups");
@@ -23,40 +23,82 @@ static partial class Install {
     var child=Path.Combine(dir,"GTAIV");
     return File.Exists(Path.Combine(child,"GTAIV.exe"))?child:dir;
  }
- public static string Detect(){
-    var locations=new List<string>();
-    foreach(var key in new[]{@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 12210",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 12210",@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Rockstar Games\Grand Theft Auto IV"}){
-        try{locations.Add((string)Registry.GetValue(key,"InstallLocation",null));locations.Add((string)Registry.GetValue(key,"InstallFolder",null));}catch{}
+ static IEnumerable<string> RegistryPaths(string subkey,params string[] values){
+    foreach(var hive in new[]{RegistryHive.LocalMachine,RegistryHive.CurrentUser})
+    foreach(var view in new[]{RegistryView.Registry64,RegistryView.Registry32}){
+       var paths=new List<string>();
+       try{
+          using(var root=RegistryKey.OpenBaseKey(hive,view))
+          using(var key=root.OpenSubKey(@"SOFTWARE\"+subkey)){
+             if(key!=null)foreach(string value in values)paths.Add(key.GetValue(value) as string);
+          }
+       }catch(System.Security.SecurityException){}catch(UnauthorizedAccessException){}catch(IOException){}
+       foreach(string path in paths)if(!String.IsNullOrWhiteSpace(path))yield return path;
     }
-    var libraries=new List<string>();
-    try{libraries.Add((string)Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam","SteamPath",null));}catch{}
-    try{libraries.Add((string)Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam","InstallPath",null));}catch{}
-    libraries.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"Steam"));
-    foreach(var lib in libraries.Where(x=>!String.IsNullOrEmpty(x)).Distinct().ToArray()){
+ }
+ static bool LocalPath(string path){
+    return !String.IsNullOrWhiteSpace(path) && Regex.IsMatch(path,@"^[A-Za-z]:[\\/]");
+ }
+ public static string Detect(){string source;return DetectGame(out source);}
+ public static string DetectGame(out string source){
+    const string uninstall=@"Microsoft\Windows\CurrentVersion\Uninstall\";
+    var steam=RegistryPaths(uninstall+"Steam App 12210","InstallLocation","InstallFolder");
+    var rockstar=new List<string>();
+    foreach(string title in new[]{"Grand Theft Auto IV","Grand Theft Auto IV Complete Edition","GTA IV"}){
+        rockstar.AddRange(RegistryPaths(@"Rockstar Games\"+title,"InstallFolder","InstallLocation","InstallPath"));
+        rockstar.AddRange(RegistryPaths(uninstall+title,"InstallLocation","InstallFolder"));
+    }
+    var roots=RegistryPaths(@"Valve\Steam","SteamPath","InstallPath").ToList();
+    foreach(var special in new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86}){
+        var dir=Environment.GetFolderPath(special);
+        if(!LocalPath(dir))continue;
+        roots.Add(Path.Combine(dir,"Steam"));
+        rockstar.Add(Path.Combine(dir,@"Rockstar Games\Grand Theft Auto IV"));
+    }
+    foreach(var drive in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed)){
+        roots.Add(Path.Combine(drive.Name,"SteamLibrary"));
+        rockstar.Add(Path.Combine(drive.Name,@"Rockstar Games\Grand Theft Auto IV"));
+    }
+    return FindGame(steam,roots,rockstar,out source);
+ }
+ static string FindGame(IEnumerable<string> steam,IEnumerable<string> roots,IEnumerable<string> rockstar,out string source){
+    var locations=steam.ToList();
+    var libraries=roots.Where(LocalPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    foreach(string root in libraries.ToArray()){
         try{
-            var vdf=File.ReadAllText(Path.Combine(lib,@"steamapps\libraryfolders.vdf"));
-            foreach(Match m in Regex.Matches(vdf,"\"path\"\\s*\"([^\"]+)\"",RegexOptions.IgnoreCase))
-                libraries.Add(m.Groups[1].Value.Replace(@"\\",@"\"));
-        }catch{}
+            var file=Path.Combine(root,@"steamapps\libraryfolders.vdf");
+            if(!File.Exists(file))continue;
+            foreach(Match m in Regex.Matches(File.ReadAllText(file),"\"(?:path|[0-9]+)\"\\s*\"([^\"]+)\"",RegexOptions.IgnoreCase)){
+                var path=m.Groups[1].Value.Replace(@"\\",@"\");
+                if(LocalPath(path))libraries.Add(path);
+            }
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
     }
-    foreach(var drive in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed))
-        libraries.Add(Path.Combine(drive.Name,"SteamLibrary"));
-    foreach(var lib in libraries.Where(x=>!String.IsNullOrEmpty(x)).Distinct()){
+    var defaults=new List<string>();
+    foreach(var lib in libraries.Distinct(StringComparer.OrdinalIgnoreCase)){
         try{
-           var name="Grand Theft Auto IV";string apps=Path.Combine(lib,"steamapps");
-           var acf=Path.Combine(apps,"appmanifest_12210.acf");
-           if(File.Exists(acf)){
-              Match m=Regex.Match(File.ReadAllText(acf),"\"installdir\"\\s*\"([^\"]+)\"");
-              if(m.Success&&m.Groups[1].Value.IndexOfAny(Path.GetInvalidFileNameChars())<0)name=m.Groups[1].Value;
-           }
-           locations.Add(Path.Combine(apps,"common",name));
-        }catch{}
+           var common=Path.Combine(lib,@"steamapps\common");
+           defaults.Add(Path.Combine(common,"Grand Theft Auto IV"));
+           var acf=Path.Combine(lib,@"steamapps\appmanifest_12210.acf");
+           if(!File.Exists(acf))continue;
+           Match m=Regex.Match(File.ReadAllText(acf),"\"installdir\"\\s*\"([^\"]+)\"",RegexOptions.IgnoreCase);
+           var name=m.Groups[1].Value;
+           if(name.Length>0 && name!="." && name!=".." && name.IndexOfAny(Path.GetInvalidFileNameChars())<0)
+               locations.Add(Path.Combine(common,name));
+        }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
     }
-    foreach(string folder in locations)try{
+    source="";string fallback="";
+    var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    foreach(var group in new[]{locations,rockstar,defaults})
+    foreach(string folder in group)try{
+        if(folder==null || !LocalPath(folder.Trim().Trim('"')))continue;
         string dir=Normalize(folder);
-        if(dir.Length>0&&File.Exists(Path.Combine(dir,"GTAIV.exe")))return dir;
-    }catch{}
-    return "";
+        if(!seen.Add(dir)||!File.Exists(Path.Combine(dir,"GTAIV.exe")))continue;
+        string label=group==rockstar?"Rockstar Games":"Steam";
+        if(fallback==""){fallback=dir;source=label;}
+        if(CheckGame(dir)==""){source=label;return dir;}
+    }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}catch(NotSupportedException){}
+    return fallback;
  }
  public static bool Fusion(string dir){return !String.IsNullOrEmpty(dir)&&File.Exists(Path.Combine(dir,"plugins","GTAIV.EFLC.FusionFix.asi"));}
  public static string CheckGame(string dir){
@@ -78,7 +120,7 @@ static partial class Install {
  [DllImport("kernel32",CharSet=CharSet.Unicode)]static extern int GetPrivateProfileString(string section,string key,string def,StringBuilder data,int length,string path);
  [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]static extern bool WritePrivateProfileString(string section,string key,string value,string path);
  public static string Read(string path,string key,string fallback){
-    var buf=new StringBuilder(512);GetPrivateProfileString("Radio",key,fallback,buf,buf.Capacity,path);return buf.ToString();
+    var buf=new StringBuilder(2048);GetPrivateProfileString("Radio",key,fallback,buf,buf.Capacity,path);return buf.ToString();
  }
  static void Set(string file,string key,string value){
     if(!WritePrivateProfileString("Radio",key,value,file)||Read(file,key,"")!=value)throw new IOException("Unable to save "+key);
@@ -105,13 +147,13 @@ static partial class Install {
  }
  public class Result {public string Backup;public int Changes,Tracks;}
  class Target {public string Path,Temp,Copy;public bool Exists,Track;}
- public static Result Apply(string game,Output output,bool manual,bool accepted,int player,bool launch){
+ public static Result Apply(string game,Output output,bool manual,bool accepted,int player,bool launch,string custom=""){
     string issue=CheckGame(game);
     if(issue!="")throw new InvalidOperationException(issue);
     if(string.IsNullOrWhiteSpace(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)))throw new IOException("Cannot locate Documents.");
     if(Running())throw new InvalidOperationException("Close GTA IV and let Liberty Air finish restoring audio first.");
     Output.Verify(Audio.Read(),output.Id,manual,accepted);
-    return Write(game,Music,Backups,output,manual,player,launch,-1);
+    return Write(game,Music,Backups,output,manual,player,launch,-1,custom);
  }
  static bool Running(){
     foreach(var name in new[]{"GTAIV","LibertyAirScreen","LibertyAirClock","LibertyAirRoute"})
@@ -122,7 +164,8 @@ static partial class Install {
     if(File.Exists(file)&&(File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)
         throw new IOException("A destination is a link or cloud placeholder. Make the file available locally first.\n"+file);
  }
- static Result Write(string game,string music,string backups,Output output,bool manual,int player,bool launch,int failAfter){
+ static Result Write(string game,string music,string backups,Output output,bool manual,int player,bool launch,int failAfter,string custom=""){
+    if(player==CustomPlayer.Id&&!CustomPlayer.Valid(custom))throw new IOException("Select the player’s local .exe file.");
     if(player<0||player>=Players.Length)throw new ArgumentException("Invalid music app");
     var data=Package();
     string id=Guid.NewGuid().ToString("N");
@@ -144,7 +187,10 @@ static partial class Install {
           if(exists&&name=="LibertyAir2.ini")File.Copy(dest,item.Temp);
           else using(var f=new FileStream(item.Temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(data[name],0,data[name].Length);}
           if(name=="LibertyAir2.ini"){
-             Set(item.Temp,"MusicApp",player.ToString());Set(item.Temp,"OpenMusicApp",launch?"1":"0");
+             Set(item.Temp,"MusicApp",player.ToString());
+             if(player==CustomPlayer.Id && CustomPlayer.Read(item.Temp)!=custom)
+                 Set(item.Temp,"CustomPlayer",CustomPlayer.Encode(custom));
+             Set(item.Temp,player==CustomPlayer.Id?"OpenCustomApp":"OpenMusicApp",launch?"1":"0");
              Set(item.Temp,"OutputMode",manual?"1":"0");Set(item.Temp,"OutputDeviceId",output.Id);
              Set(item.Temp,"Live","1");
              if(exists&&File.ReadAllBytes(dest).SequenceEqual(File.ReadAllBytes(item.Temp))){
@@ -154,7 +200,7 @@ static partial class Install {
        }
        if(staged.Count==0){result.Backup="";return result;}
        Directory.CreateDirectory(backup);
-       var manifest=new List<string>{"Liberty Air 4.0.3 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
+       var manifest=new List<string>{"Liberty Air 4.1.0 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
        foreach(string f in Files){
           string path=Path.Combine(plugins,f);
           if(!File.Exists(path))continue;

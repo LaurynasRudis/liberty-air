@@ -27,7 +27,7 @@ static wchar_t menuPath[MAX_PATH];
 static volatile LONG autoplay,menuFills,menuEdits,menuFailures,menuValues,menuPage,menuRows,pendingRange;
 static DWORD confirmUntil;
 static int confirmPage;
-static volatile LONG chosenPlayer,openPlayer,routeStatus;
+static volatile LONG chosenPlayer,openPlayer,openCustom,routeStatus;
 static volatile DWORD playerEdit;
 enum { LA_VISIBLE,LA_STAY,LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_GAIN,LA_BREAK,LA_PLAY,LA_ZIT,LA_APP,LA_OPEN,LA_OUTPUT,LA_RESET,LA_COUNT };
 static const char menuNames[LA_COUNT][16]={
@@ -122,8 +122,8 @@ static const wchar_t *radioSetting(int i){
         break;
     case LA_PLAY: return autoplay?L"On":L"Off";
     case LA_ZIT: return !zitReady?L"Unavailable":enableZit?L"On":L"Off";
-    case LA_APP:return players[chosenPlayer].label;
-    case LA_OPEN:return openPlayer?L"Auto":L"Manual";
+    case LA_APP:return chosenPlayer==CUSTOM_PLAYER&&!customFile[0]?L"App missing":players[chosenPlayer].label;
+    case LA_OPEN:return (chosenPlayer==CUSTOM_PLAYER?openCustom:openPlayer)?L"Auto":L"Manual";
     case LA_OUTPUT:{
         static const wchar_t *states[]={L"Checking",L"Ready",L"Open player",L"Routed",L"No output",L"Check default",L"Check routing",L"Switching"};
         LONG status=routeStatus;return states[status>=0 && status<=ROUTE_SWITCH?status:ROUTE_ERROR];
@@ -156,7 +156,9 @@ static void applyRadio(int i,int value){
         saveRadioNumber(L"BreakMin",breaksMin[value]);saveRadioNumber(L"BreakMax",breaksMax[value]);
         InterlockedExchange(&pendingRange,breaksMin[value]|(breaksMax[value]<<8));return;
     case LA_APP: if(!validPlayer(value))return;playerEdit=GetTickCount();chosenPlayer=value;break;
-    case LA_OPEN: openPlayer=value;break;
+    case LA_OPEN:
+        if(chosenPlayer==CUSTOM_PLAYER){openCustom=value;saveRadioNumber(L"OpenCustomApp",value);return;}
+        openPlayer=value;break;
     case LA_PLAY: autoplay=value;break;
     case LA_ZIT: enableZit=value;break;
     default:return;
@@ -178,8 +180,8 @@ static void editRadio(int i,int dir){
         LONG pair=pendingRange;
         value=cycleStep(closestStep(pair?(pair&255):djMin,breaksMin),dir,5);break;
     }
-    case LA_APP:value=cycleStep(chosenPlayer,dir,PLAYER_COUNT);break;
-    case LA_OPEN:value=!openPlayer;break;
+    case LA_APP:value=chosenPlayer>=playerCount()?(dir<0?playerCount()-1:0):cycleStep(chosenPlayer,dir,playerCount());break;
+    case LA_OPEN:value=!(chosenPlayer==CUSTOM_PLAYER?openCustom:openPlayer);break;
     case LA_OUTPUT:return;
     case LA_PLAY:value=!autoplay;break;
     case LA_ZIT:if(!zitReady)return;value=!enableZit;break;

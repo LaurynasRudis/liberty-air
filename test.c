@@ -157,6 +157,29 @@ static int testLoop(void){
 #include "screen_test.h"
 #include "menu_test.h"
 int main(int argc,char **argv){
+    // The test-only player signals the parent without opening any audio devices.
+    wchar_t eventName[96];
+    if(argc==1 && GetEnvironmentVariableW(L"LA_TEST_PLAYER_EVENT",eventName,96)){
+        HANDLE event=OpenEventW(EVENT_MODIFY_STATE,FALSE,eventName);
+        if(!event)return 7;
+        SetEvent(event);CloseHandle(event);return 0;
+    }
+    if(argc==2 && !strcmp(argv[1],"--custom-player")){
+        assert(loadCustomPlayer(L".\\LibertyAir2.ini"));
+        activePlayer=CUSTOM_PLAYER;
+        assert(playerCount()==9 && playerProcess(GetCurrentProcessId()));
+        assert(selectedProcess()==GetCurrentProcessId());
+        swprintf(eventName,96,L"Local\\LibertyAirFixture_%lu",GetCurrentProcessId());
+        HANDLE event=CreateEventW(NULL,TRUE,FALSE,eventName);assert(event);
+        assert(SetEnvironmentVariableW(L"LA_TEST_PLAYER_EVENT",eventName));
+        assert(openSelectedPlayer() && WaitForSingleObject(event,4000)==WAIT_OBJECT_0);
+        SetEnvironmentVariableW(L"LA_TEST_PLAYER_EVENT",NULL);CloseHandle(event);
+        puts("PASS launching the exact test player with a spaced path and no extra arguments");
+        customFile[3]=customFile[3]==L'X'?L'Y':L'X';
+        assert(!playerProcess(GetCurrentProcessId()));
+        assert(loadCustomPlayer(L".\\LibertyAir2.ini"));
+        return testMenus(0);
+    }
     if(argc==2 && !strcmp(argv[1],"--menus"))return testMenus(0);
     if(argc==2 && !strcmp(argv[1],"--stock-menus"))return testMenus(2);
     if(argc==2 && !strcmp(argv[1],"--stock-verify")){

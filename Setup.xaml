@@ -33,7 +33,7 @@
  <DockPanel Background="#16181B">
   <Border DockPanel.Dock="Top" Background="#202328" Padding="28,17" BorderBrush="#3B3E41" BorderThickness="0,0,0,1">
    <DockPanel>
-    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center"><TextBlock Text="GTA IV   /   PC" Foreground="#D2D4D8" FontWeight="SemiBold" HorizontalAlignment="Right"/><TextBlock Text="VERSION  4.0.3" Foreground="#A1A7B0" HorizontalAlignment="Right" FontSize="11"/></StackPanel>
+    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center"><TextBlock Text="GTA IV   /   PC" Foreground="#D2D4D8" FontWeight="SemiBold" HorizontalAlignment="Right"/><TextBlock Text="VERSION  4.1.0" Foreground="#A1A7B0" HorizontalAlignment="Right" FontSize="11"/></StackPanel>
     <Path DockPanel.Dock="Left" Stroke="#FFB655" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2,15 V25 M10,7 V33 M18,1 V39 M26,11 V29 M34,5 V35 M42,15 V25" VerticalAlignment="Center" Margin="0,0,16,0"/>
     <StackPanel><TextBlock FontFamily="Bahnschrift, Segoe UI" Text="LIBERTY AIR" FontWeight="Bold" FontSize="26"/><TextBlock Text="103.5 FM    /    RADIO SETUP" FontSize="11" Foreground="#FFBD65" FontWeight="SemiBold"/></StackPanel>
    </DockPanel>
@@ -46,7 +46,11 @@
   <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid Margin="28,21,28,21">
     <StackPanel Name="Form">
-     <TextBlock Style="{StaticResource Label}" Text="GTA IV folder"/>
+     <DockPanel Margin="0,0,0,7">
+      <Button DockPanel.Dock="Right" Name="DetectGame" Content="Auto-detect" Padding="10,4" FontSize="12" ToolTip="Search Steam and Rockstar Games again"/>
+      <TextBlock DockPanel.Dock="Left" Style="{StaticResource Label}" Text="GTA IV folder" Margin="0"/>
+      <TextBlock Name="Discovery" Foreground="#8CE0B6" Margin="13,0,8,0" FontSize="12"/>
+     </DockPanel>
      <DockPanel><Button Name="Browse" DockPanel.Dock="Right" Content="Browse" Margin="10,0,0,0"/>
        <TextBox Name="Folder" Background="#262A2F" BorderBrush="#484D55" Foreground="#F2F1EE" CaretBrush="White" VerticalContentAlignment="Center" Padding="9,7" FontSize="13" MinHeight="38" ToolTip="Folder containing GTAIV.exe"/></DockPanel>
      <TextBlock Name="GameStatus" Style="{StaticResource Sub}" FontSize="13"/>
@@ -56,6 +60,13 @@
       <ComboBox Name="Player" AutomationProperties.Name="Music app"/>
       <CheckBox Name="Launch" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0" Content="Open with GTA IV"/>
      </Grid>
+     <StackPanel Name="CustomPlayerBox" Visibility="Collapsed" Margin="0,8,0,0">
+      <DockPanel>
+       <Button DockPanel.Dock="Right" Name="PickPlayer" Content="Browse .exe" Padding="12,7" Margin="10,0,0,0"/>
+       <TextBlock Name="PlayerFile" FontSize="13" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Foreground="#F2F1EE"/>
+      </DockPanel>
+      <TextBlock Style="{StaticResource Sub}" FontSize="13" Text="Choose the app that plays audio. Track titles and controls depend on Windows media support."/>
+     </StackPanel>
      <TextBlock Style="{StaticResource Sub}" FontSize="13" Text="You can change the music app after installation. Use Options → Audio → Music App or rerun setup."/>
      <Separator Margin="0,16" Background="#373B40"/>
      <DockPanel Margin="0,0,0,10">

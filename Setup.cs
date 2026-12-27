@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Diagnostics;
 using System.Threading;
 [assembly:AssemblyTitle("Liberty Air Radio Setup")]
-[assembly:AssemblyVersion("4.0.3.0")]
+[assembly:AssemblyVersion("4.1.0.0")]
 class Setup {
  Window w;
  TextBox folder;
@@ -29,8 +29,41 @@ class Setup {
    try{Process.Start(new ProcessStartInfo(target){UseShellExecute=true});}
    catch(Exception ex){MessageBox.Show(ex.Message,"Liberty Air");}
  }
+ string customPath="";
+ bool customLaunch,presetLaunch=true,wasCustom;
+ bool Custom { get {return player.SelectedIndex==CustomPlayer.Id;} }
+ void PlayerChanged(){
+    if(Custom!=wasCustom){
+       if(wasCustom)customLaunch=launch.IsChecked==true;else presetLaunch=launch.IsChecked==true;
+       launch.IsChecked=Custom?customLaunch:presetLaunch;
+       wasCustom=Custom;
+    }
+    Get<StackPanel>("CustomPlayerBox").Visibility=Custom?Visibility.Visible:Visibility.Collapsed;
+    var file=Get<TextBlock>("PlayerFile");
+    file.Text=customPath==""?"Choose your desktop music player":customPath;
+    file.ToolTip=customPath;
+    Update();
+ }
+ void PickPlayer(){
+    var picker=new Microsoft.Win32.OpenFileDialog{Title="Choose a trusted desktop music player",Filter="Desktop applications|*.exe",CheckFileExists=true};
+    if(picker.ShowDialog(w)!=true)return;
+    if(!CustomPlayer.Valid(picker.FileName)){
+       MessageBox.Show(w,"Select a local application on a fixed drive.","Cannot use this file");return;
+    }
+    if(customPath!=picker.FileName)launch.IsChecked=customLaunch=false;
+    customPath=picker.FileName;PlayerChanged();
+ }
  bool Manual { get {return manual.IsChecked==true;} }
  Output Selected { get {return Manual?outputs.SelectedItem as Output:devices.FirstOrDefault(x=>x.Cable&&x.Valid);} }
+ void DetectFolder(){
+   string source;
+   var path=Install.DetectGame(out source);
+   if(path.Length>0)folder.Text=path;
+   CheckGame();
+   var note=Get<TextBlock>("Discovery");
+   note.Foreground=path.Length>0?Green:Soft;
+   note.Text=path.Length>0?"Detected via "+source:"No game found. Browse for GTAIV.exe.";
+ }
  void CheckGame(){
    gameError="";string path="";
    try{path=Install.Normalize(folder.Text);gameError=Install.CheckGame(path);}
@@ -44,8 +77,12 @@ class Setup {
       selectedFolder=path;
       var ini=Install.Ini(path);
       int app;if(!Int32.TryParse(Install.Read(ini,"MusicApp","0"),out app)||app<0||app>=Install.Players.Length)app=0;
-      player.SelectedIndex=app;
-      launch.IsChecked=Install.Read(ini,"OpenMusicApp",Install.Read(ini,"OpenSpotify","1"))=="1";
+      customPath=CustomPlayer.Read(ini);
+      customLaunch=customPath!=""&&Install.Read(ini,"OpenCustomApp","0")=="1";
+      presetLaunch=Install.Read(ini,"OpenMusicApp",Install.Read(ini,"OpenSpotify","1"))=="1";
+      wasCustom=app==CustomPlayer.Id;
+      launch.IsChecked=wasCustom?customLaunch:presetLaunch;
+      player.SelectedIndex=app;PlayerChanged();
       if(Install.Read(ini,"OutputMode","0")=="1"){
          manual.IsChecked=true;
          string id=Install.Read(ini,"OutputDeviceId","");
@@ -81,9 +118,9 @@ class Setup {
    confirm.IsEnabled=ok;
    hint.Text=outputs.Items.Cast<Output>().Any(x=>x.Valid)?"Only choose an empty jack or disconnected output. Windows cannot verify physical silence.":"No unused playback output detected. Use VB-CABLE or refresh devices.";
    pledge.Text=ok?"I confirm nothing can play sound from "+d.Name+".":"Select an unused output to confirm it is silent.";
-   commit.IsEnabled=ready&&gameError==""&&player.SelectedIndex>=0;
+   commit.IsEnabled=(!Custom||customPath!="")&&ready&&gameError==""&&player.SelectedIndex>=0;
    commit.Content=gameError==""&&File.Exists(Install.Ini(selectedFolder))?"Update Liberty Air":"Install Liberty Air";
-   string issue=gameError!=""?"Check the game folder above.":audioError!=""?audioError:!ready?(Manual?"Choose and confirm a silent output.":"A silent output is required."):"";
+   string issue=gameError!=""?"Check the game folder above.":Custom&&customPath==""?"Choose the player’s .exe file.":audioError!=""?audioError:!ready?(Manual?"Choose and confirm a silent output.":"A silent output is required."):"";
    feedback.Text=issue==""?"Backs up existing files and installs the radio and five silent tracks.":issue;
    feedback.Foreground=issue==""?Soft:Red;
  }
@@ -151,13 +188,13 @@ class Setup {
        "Confirm silent output",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    try{
       commit.IsEnabled=false;
-      var result=Install.Apply(selectedFolder,d,Manual,confirm.IsChecked==true,player.SelectedIndex,launch.IsChecked==true);
+      var result=Install.Apply(selectedFolder,d,Manual,confirm.IsChecked==true,player.SelectedIndex,launch.IsChecked==true,customPath);
       finished=true;backup=result.Backup;Get<Button>("Manage").Visibility=Visibility.Collapsed;
       Get<StackPanel>("Form").Visibility=Visibility.Collapsed;Get<StackPanel>("Success").Visibility=Visibility.Visible;
       Get<ScrollViewer>("Scroll").ScrollToTop();
       Get<Button>("Backup").Visibility=backup==""?Visibility.Collapsed:Visibility.Visible;
       Get<TextBlock>("Receipt").Text=(result.Changes==0?"Your installation is already up to date.":"Installation verified.")+
-        "\n\n"+player.SelectedItem+"   /   "+d.Name+"\n"+selectedFolder+
+        "\n\n"+(Custom?Path.GetFileName(customPath):player.SelectedItem)+"   /   "+d.Name+"\n"+selectedFolder+
         "\n\n"+(result.Tracks>0?"Run a Complete Scan in GTA IV’s Audio menu once.":"If you have never scanned these tracks, run a Complete Scan in Audio.")+
         " Select Radio mode and tune to Independence FM. You can change the music app anytime after installation in Options → Audio → Music App, or by rerunning setup."+
         (Manual?"\n\nKeep the selected output disconnected every time you play.":"")+
@@ -177,7 +214,8 @@ class Setup {
     commit=Get<Button>("Commit");player=Get<ComboBox>("Player");outputs=Get<ComboBox>("Outputs");
     launch=Get<CheckBox>("Launch");confirm=Get<CheckBox>("Confirm");manual=Get<RadioButton>("Manual");cable=Get<RadioButton>("Cable");
     player.ItemsSource=Install.Players;player.SelectedIndex=0;launch.IsChecked=true;
-    folder.TextChanged+=(o,e)=>CheckGame();
+    folder.TextChanged+=(o,e)=>{Get<TextBlock>("Discovery").Text="";CheckGame();};
+    Get<Button>("DetectGame").Click+=(o,e)=>DetectFolder();
     Get<Button>("Browse").Click+=(o,e)=>{
         var dlg=new Microsoft.Win32.OpenFileDialog{Title="Select GTAIV.exe in your GTA IV folder",Filter="Grand Theft Auto IV|GTAIV.exe"};
         if(dlg.ShowDialog(w)==true)folder.Text=Path.GetDirectoryName(dlg.FileName);
@@ -193,10 +231,11 @@ class Setup {
     cable.Checked+=(o,e)=>{confirm.IsChecked=false;Update();};
     outputs.SelectionChanged+=(o,e)=>{confirm.IsChecked=false;Update();};
     confirm.Checked+=(o,e)=>Update();confirm.Unchecked+=(o,e)=>Update();
-    player.SelectionChanged+=(o,e)=>Update();
+    player.SelectionChanged+=(o,e)=>PlayerChanged();
+    Get<Button>("PickPlayer").Click+=(o,e)=>PickPlayer();
     loaded=true;
     if(!demo){
-        Refresh();folder.Text=Install.Detect();CheckGame();
+        Refresh();DetectFolder();
     }
  }
  static int MainUi(){
@@ -233,11 +272,19 @@ class Setup {
  }
  void Preview(){
     folder.Text=@"D:\SteamLibrary\steamapps\common\Grand Theft Auto IV\GTAIV";
+    Get<TextBlock>("Discovery").Text="Detected via Steam";
     gameError="";status.Foreground=Green;status.Text="GTA IV 1.2.0.59     /     ASI Loader and FusionFix detected";
     devices.Add(new Output{Name="CABLE Input (VB-Audio Virtual Cable)",Id="{0.0.0.00000000}.{12345678-2222-2222-3333-123456789012}"});
     devices.Add(new Output{Name="Digital Output (USB Audio Interface)",Id="{0.0.0.00000000}.{12345678-2222-2222-3333-123456789013}"});
     Bind();if(!commit.IsEnabled)throw new Exception("Cable not selected");
-    Snap("cable.png");manual.IsChecked=true;outputs.SelectedIndex=0;
+    Snap("cable.png");
+    player.SelectedIndex=CustomPlayer.Id;
+    if(commit.IsEnabled || launch.IsChecked==true)throw new Exception("Unconfigured custom player");
+    customPath=@"D:\Music\My Player.exe";PlayerChanged();
+    if(!commit.IsEnabled || launch.IsChecked==true)throw new Exception("Custom auto-open must be opt-in");
+    Snap("custom.png");player.SelectedIndex=0;
+    if(launch.IsChecked!=true)throw new Exception("Preset preference lost");
+    manual.IsChecked=true;outputs.SelectedIndex=0;
     if(commit.IsEnabled)throw new Exception("Missing physical consent");
     Snap("manual.png");confirm.IsChecked=true;if(!commit.IsEnabled)throw new Exception("Manual confirmation");
     Bind();if(commit.IsEnabled||confirm.IsChecked==true)throw new Exception("Consent not reset");

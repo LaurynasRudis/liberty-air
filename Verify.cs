@@ -28,6 +28,47 @@ static partial class Install {
     Output.Verify(outputs,a.Id,true,true);Output.Verify(outputs,b.Id,false,false);
     Console.WriteLine("PASS default, active, unknown, missing, unconfirmed and wrong-mode outputs blocked");
     string baseDir=Path.GetFullPath("fixture-"+Guid.NewGuid().ToString("N"));
+    var empty=new string[0];string source;
+    string steam=Path.Combine(baseDir,"Steam"),lib=Path.Combine(baseDir,"Extra Games");
+    var apps=Directory.CreateDirectory(Path.Combine(steam,"steamapps")).FullName;
+    var gameFolder=Directory.CreateDirectory(Path.Combine(lib,@"steamapps\common\GTA IV CE\GTAIV")).FullName;
+    var launcher=Directory.CreateDirectory(Path.Combine(baseDir,@"Rockstar Games\Grand Theft Auto IV")).FullName;
+    var fixture=System.Reflection.Assembly.GetExecutingAssembly().Location;
+    File.Copy(fixture,Path.Combine(gameFolder,"GTAIV.exe"));
+    File.Copy(fixture,Path.Combine(launcher,"GTAIV.exe"));
+    File.WriteAllText(Path.Combine(lib,@"steamapps\appmanifest_12210.acf"),"\"installdir\" \"GTA IV CE\"");
+    Assert(FindGame(empty,new[]{lib},empty,out source)==gameFolder&&source=="Steam","Steam primary");
+    foreach(string field in new[]{"path","1"}){
+       File.WriteAllText(Path.Combine(apps,"libraryfolders.vdf"),"\""+field+"\" \""+lib.Replace(@"\",@"\\")+"\"");
+       Assert(FindGame(empty,new[]{steam},empty,out source)==gameFolder&&source=="Steam","Steam library");
+    }
+    Assert(FindGame(new[]{Path.Combine(baseDir,"stale")},empty,new[]{launcher},out source)==launcher&&source=="Rockstar Games","Rockstar folder");
+    Assert(FindGame(empty,empty,new[]{Path.GetDirectoryName(gameFolder)},out source)==gameFolder,"nested Rockstar");
+    Assert(FindGame(empty,empty,empty,out source)==""&&source=="","no game");
+    Console.WriteLine("PASS Steam primary and additional libraries, Rockstar direct and nested, stale and missing folders");
+    string customGame=Path.Combine(baseDir,"Custom"),testIni=Ini(customGame);
+    string testMusic=Path.Combine(baseDir,"Tracks"),testBack=Path.Combine(baseDir,"Copies");
+    string testPlayer=Path.Combine(baseDir,"My Player.exe");
+    File.Copy(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"airtest.exe"),testPlayer);
+    Assert(!CustomPlayer.Valid("cmd.exe")&&!CustomPlayer.Valid(testPlayer+" /flag"),"No shell or arguments");
+    Write(customGame,testMusic,testBack,b,false,CustomPlayer.Id,false,0,testPlayer);
+    Assert(CustomPlayer.Read(testIni)==testPlayer && Read(testIni,"OpenCustomApp","")=="0","custom app manual");
+    Assert(Write(customGame,testMusic,testBack,b,false,CustomPlayer.Id,false,0,testPlayer).Changes==0,"stable selection");
+    Write(customGame,testMusic,testBack,b,false,CustomPlayer.Id,true,0,testPlayer);
+    Write(customGame,testMusic,testBack,b,false,0,false,0);
+    Assert(Read(testIni,"OpenCustomApp","")=="1" && Read(testIni,"OpenMusicApp","")=="0","independent launch");
+    var test=new System.Diagnostics.ProcessStartInfo(testPlayer,"--custom-player"){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(testIni)};
+    using(var child=System.Diagnostics.Process.Start(test)){
+       Assert(child.WaitForExit(10000)&&child.ExitCode==0,"custom player bridge");
+    }
+    for(int attempt=0;;attempt++){
+       try{File.Move(testPlayer,testPlayer+".moved");break;}
+       catch(IOException){if(attempt>=20)throw;System.Threading.Thread.Sleep(50);}
+    }
+    Assert(CustomPlayer.Read(testIni)=="","missing custom app");
+    Set(testIni,"CustomPlayer","plain.exe");
+    Assert(CustomPlayer.Read(testIni)=="","invalid custom choice");
+    Console.WriteLine("PASS custom player setup, path binding, opt-in, preset switching and missing file");
     var music=Path.Combine(baseDir,"Documents","User Music");var back=Path.Combine(baseDir,"backups");
     var game=Path.Combine(baseDir,"GTA IV");string ini=Ini(game);
     Directory.CreateDirectory(music);var other=Path.Combine(music,"Owner.mp3");File.WriteAllText(other,"mine");
@@ -90,6 +131,8 @@ static partial class Install {
     File.WriteAllBytes(testAsi,saved);
     var earlier=Write(game,music,back,a,true,1,false,0);
     var note=Path.Combine(earlier.Backup,"Restore.txt");
+    File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.0 rollback","4.0.3 rollback"));
+    Assert(Recent(game,back,Package()).CanRestore,"4.0.3 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.0.3 rollback","4.0.2 rollback"));
     Assert(Recent(game,back,Package()).CanRestore,"4.0.2 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.0.2 rollback","4.0.1 rollback")+"\nNew      "+other);

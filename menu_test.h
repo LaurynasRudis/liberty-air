@@ -69,11 +69,18 @@ static int testMenus(int snapshots){
     testCurrent=7;editRadio(LA_POS,-1);
     assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_POS),L"Bottom Center"));
     assert(GetPrivateProfileIntW(L"Radio",L"StereoPosition",-1,menuPath)==5);
-    for(int j=1;j<=PLAYER_COUNT;j++){
+    for(int j=1;j<=playerCount();j++){
         editRadio(LA_APP,1);
-        assert(chosenPlayer==j%PLAYER_COUNT);
+        assert(chosenPlayer==j%playerCount());
         assert(GetPrivateProfileIntW(L"Radio",L"MusicApp",-1,menuPath)==chosenPlayer);
         assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_APP),players[chosenPlayer].label));
+    }
+    if(playerCount()==PLAYER_COUNT){
+        LONG original=openPlayer;
+        editRadio(LA_APP,-1);assert(chosenPlayer==CUSTOM_PLAYER);
+        editRadio(LA_OPEN,1);assert(openCustom && openPlayer==original);
+        assert(GetPrivateProfileIntW(L"Radio",L"OpenCustomApp",-1,menuPath)==1);
+        editRadio(LA_APP,1);assert(chosenPlayer==0);
     }
     routeStatus=ROUTE_MISSING;editRadio(LA_OUTPUT,1);
     assert(!wcscmp(radioSetting(LA_OUTPUT),L"No output"));

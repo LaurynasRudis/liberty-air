@@ -21,10 +21,15 @@ class Clock {
    new[]{"wmplayer.exe","Microsoft.WindowsMediaPlayer"},
    new[]{"foobar2000.exe","foobar2000"},
    new[]{"MusicBee.exe","MusicBee"},
-   new[]{"AIMP.exe","AIMP"}
+   new[]{"AIMP.exe","AIMP"},new[]{"CustomTest.exe"}
  };
  static bool Matches(string id){
   if(String.IsNullOrEmpty(id))return false;
+  if(player==CustomPlayer.Id){
+   string path=sessionIds[player][0];
+   return String.Equals(id,path,StringComparison.OrdinalIgnoreCase)||
+          (id.IndexOfAny(new[]{'\\','/'})<0 && String.Equals(id,Path.GetFileName(path),StringComparison.OrdinalIgnoreCase));
+  }
   foreach(string known in sessionIds[player])
    if(String.Equals(id,known,StringComparison.OrdinalIgnoreCase)||
       (known.EndsWith(".exe")&&id.EndsWith("\\"+known,StringComparison.OrdinalIgnoreCase)))return true;
@@ -159,6 +164,11 @@ class Clock {
  }
  static int Run(string[] args){
   if(args.Length>1 && (!Int32.TryParse(args[1],out player)||player<0||player>=sessionIds.Length))return 21;
+  if(player==CustomPlayer.Id){
+   string exe=CustomPlayer.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"LibertyAir2.ini"));
+   if(exe=="")return 23;
+   sessionIds[player][0]=exe;
+  }
   if(args.Length==1 && args[0]=="--test-unavailable")throw new InvalidOperationException();
   if(args.Length==1 && args[0]=="--test"){
    if(Clean("   artist~n~%")!="artist n" || Allowed(5000,3500,4999,false,false) ||
@@ -169,6 +179,8 @@ class Clock {
     for(int j=0;j<sessionIds.Length;j++)if(Matches(sessionIds[j][0])!=(i==j))return 22;
     if(Matches("SpotifyHelper.exe")||Matches("GTAIV.exe"))return 22;
    }
+   player=CustomPlayer.Id;sessionIds[player][0]=@"C:\Player\CustomTest.exe";
+   if(!Matches("CustomTest.exe")||!Matches(sessionIds[player][0])||Matches(@"D:\Other\CustomTest.exe"))return 22;
    player=0;Console.WriteLine("PASS player identity isolation");
    if(!GameTest() || !MenuTest())return 7;
    Console.WriteLine("PASS stale Playing, delayed Paused, fresh PCM confirmation, lost route and manual pause");

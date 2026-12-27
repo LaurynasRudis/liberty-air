@@ -1,4 +1,4 @@
-# Liberty Air 4.0.3
+# Liberty Air 4.1.0
 
 Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
 
@@ -17,10 +17,18 @@ The music app sends real audio to this output even when you turn the in-game rad
 
 ## Install
 
-1. Close GTA IV and pause your music. Run LibertyAirSetup.exe from the extracted download. If it misses your installation, browse to GTAIV.exe.
+1. Close GTA IV and pause your music. Run LibertyAirSetup.exe from the extracted download. Setup checks Steam libraries and Rockstar Games installation records. Use **Auto-detect** to scan again or **Browse** to choose GTAIV.exe yourself. If you have multiple copies, check the selected folder.
 2. Select your player and whether to open it with the game. **You can change the music app anytime after installation in GTA IV under Options → Audio → Music App.** The pause menu has the same setting.
 3. Choose one silent output as described below, then select Install Liberty Air or Update Liberty Air. The installer checks again before writing, backs up existing plug-in files, preserves your other radio settings, and places five silent MP3s in the Windows Documents folder under Rockstar Games/GTA IV/User Music. It never replaces a different song with a matching name.
 4. Start GTA IV. If the five tracks are new, run a Complete Scan in Audio once. Use Radio mode. Queue music in the selected desktop app on this PC and tune to the Independence FM slot. Liberty Air handles per-app routing. Leave the app on its default output and use shared audio mode.
+
+## Custom desktop player
+
+Select **Custom desktop app** and choose **Browse .exe**. Pick the trusted local executable that plays the music. You can keep it closed until you start it yourself or check **Open with GTA IV**. Automatic launch starts off for each new file. The game waits for a silent output before opening the player. It passes no extra arguments.
+
+The installer remembers one custom app for this Windows account. Choose **Custom app** in the game to return to it after using a preset. Rerun setup to change the executable or if the file has moved. The custom launch setting is independent of the presets.
+
+Use shared audio mode. The router checks the full process path. Launchers, browser tabs, Store aliases, and players that use a separate executable for playback may not work. Track names, transport controls and timed breaks need compatible Windows media sessions. If the player has no matching session, start playback in the app.
 
 ## Choose a silent output
 

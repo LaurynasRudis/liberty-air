@@ -105,6 +105,7 @@ int main(int argc,char **argv){
  if(!len||len>MAX_PATH-24||!wcsrchr(ini,L'\\'))return 4;
  wcscpy(wcsrchr(ini,L'\\')+1,L"LibertyAir2.ini");
  loadSink(ini);
+ if(activePlayer==CUSTOM_PLAYER && !loadCustomPlayer(ini))return finish(13);
  CoInitializeEx(NULL,COINIT_MULTITHREADED);
  GUID iid={0xab3d4648,0xe242,0x459f,{0xb0,0x2f,0x54,0x1c,0x70,0x30,0x63,0x24}};
  HSTRING cls=str(L"Windows.Media.Internal.AudioPolicyConfig");

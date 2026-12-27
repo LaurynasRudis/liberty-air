@@ -1,10 +1,10 @@
-# Build Liberty Air 4.0.3
+# Build Liberty Air 4.1.0
 
 Use x64 Windows 11 with the system .NET Framework 4.8, WPF, PowerShell and Zig 0.13.0. From this source directory, run `./build.ps1 -Zig 'C:\path\to\zig.exe'`. The script builds the helpers, ASI, offline tests and self-contained installer. The silent tracks, seed and MinHook source are included.
 
-Run `./Verify.exe` to test fresh install, repeated install, rollback, removal, settings restoration, profile change and music-file safety in a new local fixture folder. The optional `./Verify.exe --dry-run` detects game and endpoint configuration without changing playback and saves the detected standard cable ID in probe.id for local checks. It expects this development machine's supported GTA IV and VB-CABLE setup. Do not distribute that ID.
+Run `./Verify.exe` alongside airtest.exe to check Steam and Rockstar folder discovery, custom player selection and launch using a local test executable, fresh install, repeated install, rollback, removal, settings restoration, profile change and music-file safety in a new local fixture folder. The optional `./Verify.exe --dry-run` detects game and endpoint configuration without changing playback and saves the detected standard cable ID in probe.id for local checks. It expects this development machine's supported GTA IV and VB-CABLE setup. Do not distribute that ID.
 
-The optional `./installer-build.ps1 -Preview` rebuilds the installer and renders two off-screen previews with example data. The installer uses the ordinary Windows user context. It includes a fixed payload and embedded XAML. No driver, web downloader or automatic updater is included. The user-opened VB-Audio link uses the default browser. Do not distribute the test programs or fixtures as part of the end-user ZIP.
+The optional `./installer-build.ps1 -Preview` rebuilds the installer and renders off-screen previews with example data. The installer uses the ordinary Windows user context. It includes a fixed payload and embedded XAML. No driver, web downloader or automatic updater is included. The user-opened VB-Audio link uses the default browser. Do not distribute the test programs or fixtures as part of the end-user ZIP.
 
 ## Menu tests
 

@@ -14,6 +14,17 @@ static FILE *logfile;
 #define LOG(...) do{if(logfile){fprintf(logfile,__VA_ARGS__);fputc('\n',logfile);fflush(logfile);}}while(0)
 static int openSelectedPlayer(void){
     const Player *app=&players[activePlayer];
+    if(activePlayer==CUSTOM_PLAYER){
+        if(!customAvailable())return 0;
+        wchar_t folder[MAX_PATH];wcscpy(folder,customFile);
+        wchar_t *last=wcsrchr(folder,L'\\');last[1]=0;
+        STARTUPINFOW start={.cb=sizeof(start),.dwFlags=STARTF_USESHOWWINDOW,.wShowWindow=SW_SHOWMINNOACTIVE};
+        PROCESS_INFORMATION proc={0};
+        wchar_t command[MAX_PATH+3];
+        swprintf(command,MAX_PATH+3,L"\"%ls\"",customFile);
+        if(!CreateProcessW(customFile,command,NULL,NULL,FALSE,0,NULL,folder,&start,&proc))return 0;
+        CloseHandle(proc.hThread);CloseHandle(proc.hProcess);return 1;
+    }
     if(activePlayer<=2)
         return (INT_PTR)ShellExecuteW(NULL,L"open",app->launch,NULL,NULL,SW_SHOWMINNOACTIVE)>32;
     wchar_t file[MAX_PATH],key[160]; DWORD size=sizeof(file);
@@ -111,11 +122,14 @@ static DWORD WINAPI worker(LPVOID arg){
     wcscpy(tail+1,L"LibertyAir2.log");wcscpy(path,ini);
     wcscpy(tail+1,L"LibertyAir2.ini");
     loadSink(ini);
+    loadCustomPlayer(ini);
     logfile=_wfopen(path,L"w");
     int live=GetPrivateProfileIntW(L"Radio",L"Live",0,ini)==1;
+    openCustom=GetPrivateProfileIntW(L"Radio",L"OpenCustomApp",0,ini)==1;
     openPlayer=GetPrivateProfileIntW(L"Radio",L"OpenMusicApp",GetPrivateProfileIntW(L"Radio",L"OpenSpotify",1,ini),ini)==1;
     int app=GetPrivateProfileIntW(L"Radio",L"MusicApp",0,ini);
     activePlayer=chosenPlayer=validPlayer(app)?app:0;
+    if(app==CUSTOM_PLAYER && !customFile[0])LOG("Custom player missing. Select the executable again in Setup.");
     int gain=GetPrivateProfileIntW(L"Radio",L"Level",72,ini);
     if(gain>=0 && gain<=100)level=gain;
     int boost=GetPrivateProfileIntW(L"Radio",L"LiveLevel",160,ini);
@@ -166,7 +180,7 @@ static DWORD WINAPI worker(LPVOID arg){
     LOG("RDS=%ld step=%ld hud_entry=%02x text_entry=%02x ZiT=%d tags=%ld",rdsMode,rdsSpeed,hudEntry,textEntry,zitReady,tagCount);
     LOG("Factory dial layout=%d (1 verified), vehicle audio effects=%d",clockLayout,authentic);
     LOG("Native HUD=%d name=%d keyboard=%d pad=%d DJ range=%ld-%ld",hudHook,textHook,keysOn,padRead!=NULL,djMin,djMax);
-    LOG("Liberty Air 4.0.3 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
+    LOG("Liberty Air 4.1.0 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
     LOG("Mixer hook=%d (1=installed 0=disabled negative=decoder fallback)",mixHook);
     if(status!=1){if(logfile)fclose(logfile);return 0;}
     CoInitializeEx(NULL,COINIT_MULTITHREADED);
@@ -253,19 +267,21 @@ static DWORD WINAPI worker(LPVOID arg){
             lastScan=tick-3000;lastState=-1;previousMode=mode;
             LOG("Mode: %s",mode==0?"native test music":mode==1?"live input":"original game files");
         }
-        if(timing && mode==1 && !router && (!retryAt || (LONG)(tick-retryAt)>=0)){
+        int playerReady=activePlayer!=CUSTOM_PLAYER || customFile[0];
+        if(playerReady && timing && mode==1 && !router && (!retryAt || (LONG)(tick-retryAt)>=0)){
             timing->released=0;
             router=runRouter(ini);retryAt=tick+6000;
             if(!router)timing->output=ROUTE_ERROR;
             LOG("Output helper started=%d profile=%d",router!=NULL,activePlayer);
         }
-        if(timing && !clockProc && (!clockRetry || (LONG)(tick-clockRetry)>=0)){
+        if(playerReady && timing && !clockProc && (!clockRetry || (LONG)(tick-clockRetry)>=0)){
             timing->exitDone=0;
             clockProc=launchHelper(ini,L"LibertyAirClock.exe");clockRetry=tick+6000;
         }
         routeStatus=timing?timing->output:ROUTE_ERROR;
         if(chosenPlayer!=activePlayer)routeStatus=ROUTE_SWITCH;
-        if(mode==1 && router && openPlayer && !opened && chosenPlayer==activePlayer &&
+        if(!playerReady)routeStatus=ROUTE_ERROR;
+        if(mode==1 && router && (activePlayer==CUSTOM_PLAYER?openCustom:openPlayer) && !opened && chosenPlayer==activePlayer &&
            (routeStatus==ROUTE_WAIT || routeStatus==ROUTE_ON)){
             opened=1;
             if(!selectedProcess()){int started=openSelectedPlayer();LOG("Open player result=%d",started);}
@@ -366,7 +382,7 @@ static DWORD WINAPI worker(LPVOID arg){
             resetInput();stopInput(&i);pid=0;signal=0;
         }
         if(mode==1 && timing && timing->output==ROUTE_ON && !freezeInput && !(pid && holdingCapture(now)) && (!grace || (LONG)(now-grace)>=0) && now-lastScan>(pid?1000:350)){
-            lastScan=now;int same=0;DWORD next=findPlayer(&same);
+            lastScan=now;int same=0;DWORD next=playerReady?findPlayer(&same):0;
             int state=next?2:same?1:0;
             if(state!=lastState){
                 LOG("%s",next?"Player active on silent output":same?"Player on default output: waiting for cable routing":"Waiting for active Player session");
