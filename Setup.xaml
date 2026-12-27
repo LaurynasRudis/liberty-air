@@ -33,7 +33,7 @@
  <DockPanel Background="#16181B">
   <Border DockPanel.Dock="Top" Background="#202328" Padding="28,17" BorderBrush="#3B3E41" BorderThickness="0,0,0,1">
    <DockPanel>
-    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center"><TextBlock Text="GTA IV   /   PC" Foreground="#D2D4D8" FontWeight="SemiBold" HorizontalAlignment="Right"/><TextBlock Text="VERSION  4.1.0" Foreground="#A1A7B0" HorizontalAlignment="Right" FontSize="11"/></StackPanel>
+    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center"><TextBlock Text="GTA IV   /   PC" Foreground="#D2D4D8" FontWeight="SemiBold" HorizontalAlignment="Right"/><TextBlock Text="VERSION  4.1.1" Foreground="#A1A7B0" HorizontalAlignment="Right" FontSize="11"/></StackPanel>
     <Path DockPanel.Dock="Left" Stroke="#FFB655" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2,15 V25 M10,7 V33 M18,1 V39 M26,11 V29 M34,5 V35 M42,15 V25" VerticalAlignment="Center" Margin="0,0,16,0"/>
     <StackPanel><TextBlock FontFamily="Bahnschrift, Segoe UI" Text="LIBERTY AIR" FontWeight="Bold" FontSize="26"/><TextBlock Text="103.5 FM    /    RADIO SETUP" FontSize="11" Foreground="#FFBD65" FontWeight="SemiBold"/></StackPanel>
    </DockPanel>

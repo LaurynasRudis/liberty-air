@@ -87,8 +87,8 @@ static int finish(int code){
 int main(int argc,char **argv){
  if(argc<2||argc>3)return 3;
  if(argc==3){
-  if(strlen(argv[2])!=1||argv[2][0]<'0'||!validPlayer(argv[2][0]-'0'))return 3;
-  activePlayer=argv[2][0]-'0';
+  activePlayer=parsePlayer(argv[2]);
+  if(activePlayer<0)return 3;
  }
  int check=!strcmp(argv[1],"--check"),verify=!strcmp(argv[1],"--verify"),test=!strcmp(argv[1],"--test");
  if(!test&&!check&&!verify){

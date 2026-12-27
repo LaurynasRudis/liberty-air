@@ -11,7 +11,14 @@ using System.IO.Compression;
 using Microsoft.Win32;
 
 static partial class Install {
- public static readonly string[] Players={"Spotify","Media Player","Apple Music","VLC","WMP Legacy","foobar2000","MusicBee","AIMP","Custom desktop app"};
+ // These IDs are persisted in existing INIs. Presentation order is independent.
+ public static readonly string[] Players={"Spotify","Windows Media Player","Apple Music","VLC","WMP Legacy","foobar2000","MusicBee","AIMP","Custom desktop app","Amazon Music","TIDAL"};
+ public static string[] PlayerChoices(int saved){
+    var order=new List<int>{0,2,9,10,1,3};
+    if(saved>=4&&saved<=7)order.Add(saved);
+    order.Add(CustomPlayer.Id);
+    return order.Select(id=>Players[id]).ToArray();
+ }
  public static readonly string[] Files={"LibertyAir2.ini","LibertyAirClock.exe","LibertyAirRoute.exe","LibertyAirScreen.exe","LibertyAirSeed.bin","LibertyAir2.asi"};
  public static readonly string Music=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),@"Rockstar Games\GTA IV\User Music");
  public static readonly string Backups=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"LibertyAir\Backups");
@@ -200,7 +207,7 @@ static partial class Install {
        }
        if(staged.Count==0){result.Backup="";return result;}
        Directory.CreateDirectory(backup);
-       var manifest=new List<string>{"Liberty Air 4.1.0 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
+       var manifest=new List<string>{"Liberty Air 4.1.1 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
        foreach(string f in Files){
           string path=Path.Combine(plugins,f);
           if(!File.Exists(path))continue;

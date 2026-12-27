@@ -3,17 +3,21 @@
 typedef struct { const wchar_t *label,*exe,*launch; } Player;
 #include <wincrypt.h>
 #define CUSTOM_PLAYER 8
+#define AMAZON_PLAYER 9
+#define TIDAL_PLAYER 10
 static wchar_t customFile[MAX_PATH],customName[MAX_PATH];
 static const Player players[]={
  {L"Spotify",L"Spotify.exe",L"spotify:"},
- {L"Media Player",L"Microsoft.Media.Player.exe",L"shell:AppsFolder\\Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"},
+ {L"Windows Media Player",L"Microsoft.Media.Player.exe",L"shell:AppsFolder\\Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"},
  {L"Apple Music",L"AppleMusic.exe",L"shell:AppsFolder\\AppleInc.AppleMusicWin_nzyj5cx40ttqa!App"},
  {L"VLC",L"vlc.exe",L"VideoLAN\\VLC\\vlc.exe"},
  {L"WMP Legacy",L"wmplayer.exe",L"Windows Media Player\\wmplayer.exe"},
  {L"foobar2000",L"foobar2000.exe",L"foobar2000\\foobar2000.exe"},
  {L"MusicBee",L"MusicBee.exe",L"MusicBee\\MusicBee.exe"},
  {L"AIMP",L"AIMP.exe",L"AIMP\\AIMP.exe"},
- {L"Custom app",customName,customFile}
+ {L"Custom app",customName,customFile},
+ {L"Amazon Music",L"Amazon Music.exe",L"Amazon Music\\Amazon Music.exe"},
+ {L"TIDAL",L"TIDAL.exe",L"TIDAL\\TIDAL.exe"}
 };
 #define PLAYER_COUNT ((int)(sizeof(players)/sizeof(players[0])))
 static int activePlayer;
@@ -51,8 +55,18 @@ static int loadCustomPlayer(const wchar_t *ini){
     if(!valid)customFile[0]=0;
     return valid;
 }
-static int playerCount(void){return customFile[0]?PLAYER_COUNT:CUSTOM_PLAYER;}
+
 static int validPlayer(int n){return n>=0 && n<PLAYER_COUNT;}
+static inline int parsePlayer(const char *text){
+    if(!text || !*text || (text[0]=='0' && text[1]))return -1;
+    int id=0;
+    for(;*text;text++){
+        if(*text<'0'||*text>'9')return -1;
+        id=id*10+(*text-'0');
+        if(!validPlayer(id))return -1;
+    }
+    return id;
+}
 static int playerProcess(DWORD pid){
     DWORD mine=0,other=0;
     if(!pid||!ProcessIdToSessionId(GetCurrentProcessId(),&mine)||!ProcessIdToSessionId(pid,&other)||mine!=other)return 0;

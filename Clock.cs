@@ -21,7 +21,9 @@ class Clock {
    new[]{"wmplayer.exe","Microsoft.WindowsMediaPlayer"},
    new[]{"foobar2000.exe","foobar2000"},
    new[]{"MusicBee.exe","MusicBee"},
-   new[]{"AIMP.exe","AIMP"},new[]{"CustomTest.exe"}
+   new[]{"AIMP.exe","AIMP"},new[]{"CustomTest.exe"},
+   new[]{"Amazon Music.exe","Amazon Music","AmazonMusic"},
+   new[]{"TIDAL.exe","TIDAL","com.squirrel.TIDAL.TIDAL"}
  };
  static bool Matches(string id){
   if(String.IsNullOrEmpty(id))return false;

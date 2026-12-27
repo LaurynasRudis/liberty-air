@@ -28,6 +28,11 @@ static partial class Install {
     Output.Verify(outputs,a.Id,true,true);Output.Verify(outputs,b.Id,false,false);
     Console.WriteLine("PASS default, active, unknown, missing, unconfirmed and wrong-mode outputs blocked");
     string baseDir=Path.GetFullPath("fixture-"+Guid.NewGuid().ToString("N"));
+    var choices=PlayerChoices(0);
+    Assert(choices.SequenceEqual(new[]{"Spotify","Apple Music","Amazon Music","TIDAL","Windows Media Player","VLC","Custom desktop app"}),"curated app order");
+    for(int savedId=0;savedId<Players.Length;savedId++)
+       Assert(PlayerChoices(savedId).Count(label=>label==Players[savedId])==1,"saved app preserved");
+    Console.WriteLine("PASS curated player list and stable legacy selections");
     var empty=new string[0];string source;
     string steam=Path.Combine(baseDir,"Steam"),lib=Path.Combine(baseDir,"Extra Games");
     var apps=Directory.CreateDirectory(Path.Combine(steam,"steamapps")).FullName;
@@ -60,6 +65,10 @@ static partial class Install {
     var test=new System.Diagnostics.ProcessStartInfo(testPlayer,"--custom-player"){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(testIni)};
     using(var child=System.Diagnostics.Process.Start(test)){
        Assert(child.WaitForExit(10000)&&child.ExitCode==0,"custom player bridge");
+    }
+    foreach(int id in new[]{9,10,4,5,6,7}){
+        Write(customGame,testMusic,testBack,b,false,id,false,0);
+        Assert(Read(testIni,"MusicApp","")==id.ToString(),"player ID roundtrip");
     }
     for(int attempt=0;;attempt++){
        try{File.Move(testPlayer,testPlayer+".moved");break;}
@@ -131,6 +140,8 @@ static partial class Install {
     File.WriteAllBytes(testAsi,saved);
     var earlier=Write(game,music,back,a,true,1,false,0);
     var note=Path.Combine(earlier.Backup,"Restore.txt");
+    File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.1 rollback","4.1.0 rollback"));
+    Assert(Recent(game,back,Package()).CanRestore,"4.1.0 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.0 rollback","4.0.3 rollback"));
     Assert(Recent(game,back,Package()).CanRestore,"4.0.3 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.0.3 rollback","4.0.2 rollback"));

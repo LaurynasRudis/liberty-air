@@ -1,4 +1,4 @@
-# Liberty Air 4.1.0
+# Liberty Air 4.1.1
 
 Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
 
@@ -21,6 +21,12 @@ The music app sends real audio to this output even when you turn the in-game rad
 2. Select your player and whether to open it with the game. **You can change the music app anytime after installation in GTA IV under Options → Audio → Music App.** The pause menu has the same setting.
 3. Choose one silent output as described below, then select Install Liberty Air or Update Liberty Air. The installer checks again before writing, backs up existing plug-in files, preserves your other radio settings, and places five silent MP3s in the Windows Documents folder under Rockstar Games/GTA IV/User Music. It never replaces a different song with a matching name.
 4. Start GTA IV. If the five tracks are new, run a Complete Scan in Audio once. Use Radio mode. Queue music in the selected desktop app on this PC and tune to the Independence FM slot. Liberty Air handles per-app routing. Leave the app on its default output and use shared audio mode.
+
+## Music apps
+
+The player menu starts with Spotify, Apple Music, Amazon Music, and TIDAL, followed by Windows Media Player and VLC. Choose **Custom desktop app** for another Windows player. A saved WMP Legacy, foobar2000, MusicBee, or AIMP selection stays available when upgrading. Once you save a different selection and restart, you can still choose the older player through the custom picker.
+
+The Amazon Music and TIDAL desktop presets are experimental. If automatic launch fails, try opening the player manually or select its executable in setup. Browser tabs share audio processes and are unsupported.
 
 ## Custom desktop player
 
@@ -51,6 +57,6 @@ Close GTA IV and let the helper finish restoring the player's audio route. Run L
 
 Setup checks filenames and known release binaries. If it encounters an unfamiliar binary it stops before removing anything. The safety copies and Restore.txt live under %LOCALAPPDATA%\LibertyAir\Backups. Setup never removes ASI loaders, FusionFix, audio drivers or other mods, and it does not reset Windows defaults. It does not reverse unrelated manual changes to the game or volume mixer.
 
-The eight player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The original and third-party paths still need in-game validation. If menus conflict, close GTA IV, set NativeMenu=0 under [Radio] in plugins/LibertyAir2.ini and restart. You can still change the player with Setup. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
+The player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The original and third-party paths still need in-game validation. If menus conflict, close GTA IV, set NativeMenu=0 under [Radio] in plugins/LibertyAir2.ini and restart. You can still change the player with Setup. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
 
 Includes MinHook. The source license is in minhook-1.3.4/LICENSE.txt and the installer archive includes MinHook-LICENSE.txt.

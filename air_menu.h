@@ -42,6 +42,19 @@ static const int speeds[]={410,300,215,155,100};
 static const wchar_t *const speedNames[]={L"Very Slow",L"Slow",L"Normal",L"Fast",L"Very Fast"};
 static const int breaksMin[]={1,2,3,5,8},breaksMax[]={1,2,5,7,10};
 static const wchar_t *const menuPos[]={L"Lower Right",L"Lower Left",L"Upper Left",L"Upper Right",L"Top Center",L"Bottom Center"};
+// Retain a saved older preset for this session without filling the new menu with it.
+static int playerOrder[PLAYER_COUNT],playerChoices;
+static void initPlayerMenu(int saved){
+    static const int primary[]={0,2,AMAZON_PLAYER,TIDAL_PLAYER,1,3};
+    memcpy(playerOrder,primary,sizeof(primary));playerChoices=sizeof(primary)/sizeof(primary[0]);
+    if(saved>=4 && saved<=7)playerOrder[playerChoices++]=saved;
+    if(customFile[0])playerOrder[playerChoices++]=CUSTOM_PLAYER;
+}
+static int nextPlayer(int current,int dir){
+    for(int j=0;j<playerChoices;j++)if(playerOrder[j]==current)
+        return playerOrder[(j+playerChoices+dir)%playerChoices];
+    return playerOrder[dir<0?playerChoices-1:0];
+}
 static int audioPage(int id){return id==7 || id==60;}
 static int audioRow(int page,int row){
     if(menuReady!=1 || !audioPage(page) || row<0)return -1;
@@ -180,7 +193,7 @@ static void editRadio(int i,int dir){
         LONG pair=pendingRange;
         value=cycleStep(closestStep(pair?(pair&255):djMin,breaksMin),dir,5);break;
     }
-    case LA_APP:value=chosenPlayer>=playerCount()?(dir<0?playerCount()-1:0):cycleStep(chosenPlayer,dir,playerCount());break;
+    case LA_APP:value=nextPlayer(chosenPlayer,dir);break;
     case LA_OPEN:value=!(chosenPlayer==CUSTOM_PLAYER?openCustom:openPlayer);break;
     case LA_OUTPUT:return;
     case LA_PLAY:value=!autoplay;break;

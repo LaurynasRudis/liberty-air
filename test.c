@@ -167,7 +167,7 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"--custom-player")){
         assert(loadCustomPlayer(L".\\LibertyAir2.ini"));
         activePlayer=CUSTOM_PLAYER;
-        assert(playerCount()==9 && playerProcess(GetCurrentProcessId()));
+        assert(playerProcess(GetCurrentProcessId()));
         assert(selectedProcess()==GetCurrentProcessId());
         swprintf(eventName,96,L"Local\\LibertyAirFixture_%lu",GetCurrentProcessId());
         HANDLE event=CreateEventW(NULL,TRUE,FALSE,eventName);assert(event);

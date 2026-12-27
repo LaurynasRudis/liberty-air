@@ -16,6 +16,7 @@ static int testMenus(int snapshots){
     wchar_t folder[MAX_PATH];assert(GetTempPathW(MAX_PATH,folder) && GetTempFileNameW(folder,L"LAM",0,menuPath));
     audioPages=mockScreens;currentPage=&testCurrent;appendAudio=mockAppend;menuReady=1;
     previousFill=mockFill;previousValue=mockValue;previousScroll=mockScroll;
+    initPlayerMenu(0);
     autoplay=1;zitReady=1;djMin=3;djMax=5;liveLevel=220;
     assert(fillAudio(4)==104 && !menuFills);
     int rows[2]={14,13};if(snapshots>=2){rows[0]=12;rows[1]=11;}
@@ -69,13 +70,22 @@ static int testMenus(int snapshots){
     testCurrent=7;editRadio(LA_POS,-1);
     assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_POS),L"Bottom Center"));
     assert(GetPrivateProfileIntW(L"Radio",L"StereoPosition",-1,menuPath)==5);
-    for(int j=1;j<=playerCount();j++){
+    assert(parsePlayer("10")==10 && parsePlayer("8")==8 && parsePlayer("9")==9);
+    assert(parsePlayer("11")==-1 && parsePlayer("1x")==-1 && parsePlayer("01")==-1 && parsePlayer("-1")==-1);
+    for(int old=4;old<=7;old++){
+        initPlayerMenu(old);
+        assert(nextPlayer(3,1)==old && nextPlayer(old,-1)==3);
+    }
+    initPlayerMenu(0);
+    int expected[]={0,2,9,10,1,3,8};
+    assert(playerChoices==(customFile[0]?7:6));
+    for(int j=1;j<=playerChoices;j++){
         editRadio(LA_APP,1);
-        assert(chosenPlayer==j%playerCount());
+        assert(chosenPlayer==expected[j%playerChoices] && nextPlayer(chosenPlayer,-1)==expected[j-1]);
         assert(GetPrivateProfileIntW(L"Radio",L"MusicApp",-1,menuPath)==chosenPlayer);
         assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_APP),players[chosenPlayer].label));
     }
-    if(playerCount()==PLAYER_COUNT){
+    if(customFile[0]){
         LONG original=openPlayer;
         editRadio(LA_APP,-1);assert(chosenPlayer==CUSTOM_PLAYER);
         editRadio(LA_OPEN,1);assert(openCustom && openPlayer==original);

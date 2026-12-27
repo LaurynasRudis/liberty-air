@@ -11,7 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Diagnostics;
 using System.Threading;
 [assembly:AssemblyTitle("Liberty Air Radio Setup")]
-[assembly:AssemblyVersion("4.1.0.0")]
+[assembly:AssemblyVersion("4.1.1.0")]
 class Setup {
  Window w;
  TextBox folder;
@@ -31,8 +31,10 @@ class Setup {
  }
  string customPath="";
  bool customLaunch,presetLaunch=true,wasCustom;
- bool Custom { get {return player.SelectedIndex==CustomPlayer.Id;} }
+ int PlayerId { get {return Array.IndexOf(Install.Players,player.SelectedItem as string);} }
+ bool Custom { get {return PlayerId==CustomPlayer.Id;} }
  void PlayerChanged(){
+    if(player.SelectedIndex<0)return;
     if(Custom!=wasCustom){
        if(wasCustom)customLaunch=launch.IsChecked==true;else presetLaunch=launch.IsChecked==true;
        launch.IsChecked=Custom?customLaunch:presetLaunch;
@@ -82,7 +84,8 @@ class Setup {
       presetLaunch=Install.Read(ini,"OpenMusicApp",Install.Read(ini,"OpenSpotify","1"))=="1";
       wasCustom=app==CustomPlayer.Id;
       launch.IsChecked=wasCustom?customLaunch:presetLaunch;
-      player.SelectedIndex=app;PlayerChanged();
+      player.ItemsSource=Install.PlayerChoices(app);
+      player.SelectedItem=Install.Players[app];PlayerChanged();
       if(Install.Read(ini,"OutputMode","0")=="1"){
          manual.IsChecked=true;
          string id=Install.Read(ini,"OutputDeviceId","");
@@ -118,7 +121,7 @@ class Setup {
    confirm.IsEnabled=ok;
    hint.Text=outputs.Items.Cast<Output>().Any(x=>x.Valid)?"Only choose an empty jack or disconnected output. Windows cannot verify physical silence.":"No unused playback output detected. Use VB-CABLE or refresh devices.";
    pledge.Text=ok?"I confirm nothing can play sound from "+d.Name+".":"Select an unused output to confirm it is silent.";
-   commit.IsEnabled=(!Custom||customPath!="")&&ready&&gameError==""&&player.SelectedIndex>=0;
+   commit.IsEnabled=(!Custom||customPath!="")&&ready&&gameError==""&&PlayerId>=0;
    commit.Content=gameError==""&&File.Exists(Install.Ini(selectedFolder))?"Update Liberty Air":"Install Liberty Air";
    string issue=gameError!=""?"Check the game folder above.":Custom&&customPath==""?"Choose the player’s .exe file.":audioError!=""?audioError:!ready?(Manual?"Choose and confirm a silent output.":"A silent output is required."):"";
    feedback.Text=issue==""?"Backs up existing files and installs the radio and five silent tracks.":issue;
@@ -188,7 +191,7 @@ class Setup {
        "Confirm silent output",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    try{
       commit.IsEnabled=false;
-      var result=Install.Apply(selectedFolder,d,Manual,confirm.IsChecked==true,player.SelectedIndex,launch.IsChecked==true,customPath);
+      var result=Install.Apply(selectedFolder,d,Manual,confirm.IsChecked==true,PlayerId,launch.IsChecked==true,customPath);
       finished=true;backup=result.Backup;Get<Button>("Manage").Visibility=Visibility.Collapsed;
       Get<StackPanel>("Form").Visibility=Visibility.Collapsed;Get<StackPanel>("Success").Visibility=Visibility.Visible;
       Get<ScrollViewer>("Scroll").ScrollToTop();
@@ -213,7 +216,7 @@ class Setup {
     feedback=Get<TextBlock>("Feedback");outputStatus=Get<TextBlock>("CableStatus");pledge=Get<TextBlock>("Pledge");
     commit=Get<Button>("Commit");player=Get<ComboBox>("Player");outputs=Get<ComboBox>("Outputs");
     launch=Get<CheckBox>("Launch");confirm=Get<CheckBox>("Confirm");manual=Get<RadioButton>("Manual");cable=Get<RadioButton>("Cable");
-    player.ItemsSource=Install.Players;player.SelectedIndex=0;launch.IsChecked=true;
+    player.ItemsSource=Install.PlayerChoices(0);player.SelectedIndex=0;launch.IsChecked=true;
     folder.TextChanged+=(o,e)=>{Get<TextBlock>("Discovery").Text="";CheckGame();};
     Get<Button>("DetectGame").Click+=(o,e)=>DetectFolder();
     Get<Button>("Browse").Click+=(o,e)=>{
@@ -278,7 +281,10 @@ class Setup {
     devices.Add(new Output{Name="Digital Output (USB Audio Interface)",Id="{0.0.0.00000000}.{12345678-2222-2222-3333-123456789013}"});
     Bind();if(!commit.IsEnabled)throw new Exception("Cable not selected");
     Snap("cable.png");
-    player.SelectedIndex=CustomPlayer.Id;
+    foreach(int id in new[]{0,2,9,10,1,3,CustomPlayer.Id}){
+       player.SelectedItem=Install.Players[id];
+       if(PlayerId!=id)throw new Exception("Music app ID mismatch");
+    }
     if(commit.IsEnabled || launch.IsChecked==true)throw new Exception("Unconfigured custom player");
     customPath=@"D:\Music\My Player.exe";PlayerChanged();
     if(!commit.IsEnabled || launch.IsChecked==true)throw new Exception("Custom auto-open must be opt-in");

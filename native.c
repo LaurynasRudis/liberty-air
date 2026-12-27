@@ -29,19 +29,27 @@ static int openSelectedPlayer(void){
         return (INT_PTR)ShellExecuteW(NULL,L"open",app->launch,NULL,NULL,SW_SHOWMINNOACTIVE)>32;
     wchar_t file[MAX_PATH],key[160]; DWORD size=sizeof(file);
     swprintf(key,160,L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\%ls",app->exe);
-    for(int k=0;k<4;k++){
-        if(k<2){
+    for(int k=0;k<7;k++){
+        if(k<4){
             size=sizeof(file);
-            DWORD flags=RRF_RT_REG_SZ|(k?0x00020000u:0x00010000u); // WOW32 / WOW64 App Paths
-            if(RegGetValueW(HKEY_LOCAL_MACHINE,key,NULL,flags,NULL,file,&size)!=ERROR_SUCCESS)continue;
+            DWORD flags=RRF_RT_REG_SZ|((k&1)?0x00020000u:0x00010000u); // WOW32 / WOW64 App Paths
+            if(RegGetValueW(k<2?HKEY_LOCAL_MACHINE:HKEY_CURRENT_USER,key,NULL,flags,NULL,file,&size)!=ERROR_SUCCESS)continue;
         }else{
-            DWORD n=GetEnvironmentVariableW(k==2?L"ProgramW6432":L"ProgramFiles(x86)",file,MAX_PATH);
+            if(k==6 && activePlayer!=AMAZON_PLAYER && activePlayer!=TIDAL_PLAYER)continue;
+            DWORD n=GetEnvironmentVariableW(k==4?L"ProgramW6432":k==5?L"ProgramFiles(x86)":L"LOCALAPPDATA",file,MAX_PATH);
             if(!n || n>=MAX_PATH-1-wcslen(app->launch))continue;
             wcscat(file,L"\\");wcscat(file,app->launch);
         }
         const wchar_t *part=wcsrchr(file,L'\\');
         if(!part || file[1]!=L':' || file[2]!=L'\\'||_wcsicmp(part+1,app->exe)||GetFileAttributesW(file)==INVALID_FILE_ATTRIBUTES)continue;
         if((INT_PTR)ShellExecuteW(NULL,L"open",file,NULL,NULL,SW_SHOWMINNOACTIVE)>32)return 1;
+    }
+    if(activePlayer==TIDAL_PLAYER){
+        HKEY handler;
+        if(RegOpenKeyExW(HKEY_CLASSES_ROOT,L"tidal\\shell\\open\\command",0,KEY_READ,&handler)==ERROR_SUCCESS){
+            RegCloseKey(handler);
+            return (INT_PTR)ShellExecuteW(NULL,L"open",L"tidal://",NULL,NULL,SW_SHOWMINNOACTIVE)>32;
+        }
     }
     return 0;
 }
@@ -129,6 +137,7 @@ static DWORD WINAPI worker(LPVOID arg){
     openPlayer=GetPrivateProfileIntW(L"Radio",L"OpenMusicApp",GetPrivateProfileIntW(L"Radio",L"OpenSpotify",1,ini),ini)==1;
     int app=GetPrivateProfileIntW(L"Radio",L"MusicApp",0,ini);
     activePlayer=chosenPlayer=validPlayer(app)?app:0;
+    initPlayerMenu(activePlayer);
     if(app==CUSTOM_PLAYER && !customFile[0])LOG("Custom player missing. Select the executable again in Setup.");
     int gain=GetPrivateProfileIntW(L"Radio",L"Level",72,ini);
     if(gain>=0 && gain<=100)level=gain;
@@ -180,7 +189,7 @@ static DWORD WINAPI worker(LPVOID arg){
     LOG("RDS=%ld step=%ld hud_entry=%02x text_entry=%02x ZiT=%d tags=%ld",rdsMode,rdsSpeed,hudEntry,textEntry,zitReady,tagCount);
     LOG("Factory dial layout=%d (1 verified), vehicle audio effects=%d",clockLayout,authentic);
     LOG("Native HUD=%d name=%d keyboard=%d pad=%d DJ range=%ld-%ld",hudHook,textHook,keysOn,padRead!=NULL,djMin,djMax);
-    LOG("Liberty Air 4.1.0 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
+    LOG("Liberty Air 4.1.1 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
     LOG("Mixer hook=%d (1=installed 0=disabled negative=decoder fallback)",mixHook);
     if(status!=1){if(logfile)fclose(logfile);return 0;}
     CoInitializeEx(NULL,COINIT_MULTITHREADED);
