@@ -1,0 +1,23 @@
+*.exe
+*.dll
+*.asi
+*.log
+*.tmp
+*.zip
+*.obj
+*.lib
+*.pdb
+*.png
+*.bmp
+*.raw
+*.dat
+*.wav
+*.bin
+!clockseed.bin
+*.mp3
+!Silence/Liberty Air 0[1-5].mp3
+probe.id
+fixture-*/
+.vs/
+zig-cache/
+.zig-cache/

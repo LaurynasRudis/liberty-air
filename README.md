@@ -1,0 +1,48 @@
+# Liberty Air 4.0.2
+
+Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
+
+For build instructions see [BUILD.md](BUILD.md) in the source package.
+
+## Requirements
+
+- GTA IV Complete Edition 1.2.0.59 on x64 Windows 11.
+- A 32-bit ASI loader that loads the game’s plugins folder. Setup recognizes [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) under its supported proxy filenames. An existing compatible loader is sufficient for the plug-in. Setup checks for a recognized loader before installing.
+- FusionFix is optional. Liberty Air supports the original Audio menu on this game version and the existing FusionFix path. Both main and pause menus use the same preferences. If an unknown menu modification is detected, the installer remains available for changing the music app.
+- A silent playback endpoint, either standard VB-CABLE or an unused output that will remain physically silent.
+
+**THE SELECTED OUTPUT MUST BE SILENT THROUGHOUT GAMEPLAY.**
+
+The music app sends real audio to this output even when you turn the in-game radio off. Connected headphones, speakers, displays and receivers can play that audio at their own volume. A device can appear idle even with speakers connected. Windows cannot verify physical silence.
+
+## Install
+
+1. Close GTA IV and pause your music. Run LibertyAirSetup.exe from the extracted download. If it misses your installation, browse to GTAIV.exe.
+2. Select your player and whether to open it with the game. **You can change the music app anytime after installation in GTA IV under Options → Audio → Music App.** The pause menu has the same setting.
+3. Choose one silent output as described below, then select Install Liberty Air or Update Liberty Air. The installer checks again before writing, backs up existing plug-in files, preserves your other radio settings, and places five silent MP3s in the Windows Documents folder under Rockstar Games/GTA IV/User Music. It never replaces a different song with a matching name.
+4. Start GTA IV. If the five tracks are new, run a Complete Scan in Audio once. Use Radio mode. Queue music in the selected desktop app on this PC and tune to the Independence FM slot. Liberty Air handles per-app routing. Leave the app on its default output and use shared audio mode.
+
+## Choose a silent output
+
+**Recommended** • [VB-CABLE by VB-Audio](https://www.vb-cable.com/) is external donationware. Contributions are welcome. If the standard CABLE Input already appears as ready, no additional driver is needed. Otherwise open [the official VB-Audio page](https://vb-audio.com/Cable/) in your browser, download and extract the standard Windows package, run VBCABLE_Setup_x64.exe as administrator, choose Install Driver and restart Windows. Run Liberty Air Setup again. Keep your regular speakers or headphones as the Windows default. Keep “Listen to this device” off for CABLE Output. Liberty Air never downloads or installs a driver.
+
+**Unused output** • An empty playback jack can replace VB-CABLE. It must remain enabled in Windows, physically silent and unused. Default and currently busy devices cannot be selected. Confirm the named output only after checking what is connected to it. Do not select a monitor with built-in speakers. Do not connect equipment while playing. If in doubt, use VB-CABLE. Never rely on the game volume to mute this output.
+
+## Change settings or recover
+
+Rerun the installer with GTA IV closed to change the silent output. A physical output always needs confirmation. The mod checks the saved device ID and refuses to choose a different endpoint if it is missing. Windows may reroute sound if a device disappears, so pause your player before changing any hardware. The bridge requests a pause if it detects output loss and the player supports media controls. It cannot guarantee silence if a device is unplugged.
+
+The helper restores the prior per-app route after a game exit or app change. If the player was closed first, open it again so the helper can finish. If routing is interrupted, check the selected app in Windows Settings → System → Sound → Volume mixer. The system default is never changed by the mod.
+
+## Uninstall or restore
+
+Close GTA IV and let the helper finish restoring the player's audio route. Run LibertyAirSetup.exe again. Check the game folder, then choose **Uninstall…**. No working audio output is required for removal.
+
+- **Uninstall Liberty Air** removes recognized radio files and matching silent tracks. If the original installer recorded pre-existing tracks or a standalone preferences file, it retains those originals. A safety copy includes the settings, log and ZiT entries that were removed. Changed songs and other mods are left alone. Run a Complete Scan in the game to clear stale radio entries if needed.
+- **Restore previous version and settings** brings back the complete plug-in and INI saved before the last update for this game folder. This choice keeps Liberty Air installed. It is available when setup finds a complete recognized backup from 4.0.1 or later. A manual installation may have no automatic rollback history.
+
+Setup checks filenames and known release binaries. If it encounters an unfamiliar binary it stops before removing anything. The safety copies and Restore.txt live under %LOCALAPPDATA%\LibertyAir\Backups. Setup never removes ASI loaders, FusionFix, audio drivers or other mods, and it does not reset Windows defaults. It does not reverse unrelated manual changes to the game or volume mixer.
+
+The eight player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The new FusionFix-free path still needs in-game validation. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
+
+Includes MinHook. The source license is in minhook-1.3.4/LICENSE.txt and the installer archive includes MinHook-LICENSE.txt.
