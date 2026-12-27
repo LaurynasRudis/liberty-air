@@ -160,13 +160,13 @@ static DWORD WINAPI worker(LPVOID arg){
     stereoOpacity=GetPrivateProfileIntW(L"Radio",L"StereoOpacity",70,ini);
     if(stereoOpacity<30 || stereoOpacity>100)stereoOpacity=70;
     int status=installRadio();
-    LOG("Native Audio settings=%d (1 ready, 0 off, negative incompatible) path=%s",menuReady,menuRoute==1?"stock":menuRoute==2?"FusionFix":"unknown");
+    LOG("Native Audio settings=%d (1 ready, 0 off, negative incompatible) path=%s",menuReady,menuRoute==1?"stock":menuRoute==2?"FusionFix":menuRoute==3?"third-party":"unknown");
     LOG("HUD routes (0 unknown, 1 stock, 2 FusionFix, 3 FusionFix relay) draw=%d print=%d text=%d",hudRoute,printRoute,textRoute);
     LOG("Stations=%d captions=%d native_track=%d",stationCount,captionCount,audibleTrack!=NULL);
     LOG("RDS=%ld step=%ld hud_entry=%02x text_entry=%02x ZiT=%d tags=%ld",rdsMode,rdsSpeed,hudEntry,textEntry,zitReady,tagCount);
     LOG("Factory dial layout=%d (1 verified), vehicle audio effects=%d",clockLayout,authentic);
     LOG("Native HUD=%d name=%d keyboard=%d pad=%d DJ range=%ld-%ld",hudHook,textHook,keysOn,padRead!=NULL,djMin,djMax);
-    LOG("Liberty Air 4.0.2 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
+    LOG("Liberty Air 4.0.3 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
     LOG("Mixer hook=%d (1=installed 0=disabled negative=decoder fallback)",mixHook);
     if(status!=1){if(logfile)fclose(logfile);return 0;}
     CoInitializeEx(NULL,COINIT_MULTITHREADED);

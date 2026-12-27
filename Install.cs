@@ -154,7 +154,7 @@ static partial class Install {
        }
        if(staged.Count==0){result.Backup="";return result;}
        Directory.CreateDirectory(backup);
-       var manifest=new List<string>{"Liberty Air 4.0.2 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
+       var manifest=new List<string>{"Liberty Air 4.0.3 rollback","Close GTA IV before restoring. Copy each saved file to its original path. Remove new files only if unchanged."};
        foreach(string f in Files){
           string path=Path.Combine(plugins,f);
           if(!File.Exists(path))continue;

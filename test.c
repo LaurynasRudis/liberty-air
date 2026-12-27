@@ -164,9 +164,14 @@ int main(int argc,char **argv){
         assert(fread(fill,1,40,f)==40 && fread(scroll,1,40,f)==40);fclose(f);
         assert(menuImplementation(fill,scroll,NULL,0x400000)==1);
         assert(wordAt(fill+10)==0x1160c40 && wordAt(scroll+25)==0x19d33a4);
+        BYTE other[40]={0xe9};
+        DWORD jump=(DWORD)(uintptr_t)mockFill-(DWORD)(uintptr_t)(other+5);
+        memcpy(other+1,&jump,4);
+        assert(menuImplementation(other,scroll,NULL,0x400000)==3);
+        assert(menuImplementation(fill,other,NULL,0x400000)==3);
         fill[0]^=1;assert(menuImplementation(fill,scroll,NULL,0x400000)==0);
         fill[0]^=1;scroll[18]^=1;assert(menuImplementation(fill,scroll,NULL,0x400000)==0);
-        puts("PASS original game menu signatures and rejection of unexpected implementations");
+        puts("PASS original and mixed third-party menu handlers, incompatible signatures rejected");
         return testMenus(3);
     }
     if(argc==2 && !strcmp(argv[1],"--local-menus"))return testMenus(1);
@@ -598,7 +603,11 @@ int main(int argc,char **argv){
     assert(!ownedJump(entry,GetModuleHandleW(L"kernel32.dll")));
     assert(menuImplementation(entry,relay,own,0x400000)==2);
     assert(menuImplementation(entry,relay,NULL,0x400000)==0);
+    assert(menuImplementation(relay,relay,NULL,0x400000)==3);
+    DWORD loop=(DWORD)-5;
+    memcpy(entry+1,&loop,4);assert(!menuRedirect(entry));
     relay[0]=0x90;assert(!ownedJump(entry,own));
+    puts("PASS third-party handler detection and invalid redirect rejection");
     liveLevel=360;
     assert(adjustGain(1000,1) && liveLevel==380);
     assert(!adjustGain(1300,1) && liveLevel==380);

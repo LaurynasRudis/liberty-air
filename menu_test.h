@@ -88,6 +88,31 @@ static int testMenus(int snapshots){
     saveRadioNumber(L"OutputMode",7);loadSink(menuPath);
     assert(!chosenSink(NULL,L"saved-device"));
     puts("PASS manual device ID pinning, missing and malformed settings");
+    // A mod has inserted a same-name control ahead of the original sliders.
+    AirOptions *shared=&mockScreens[7].options;
+    for(int count=4;count<=32;count++){
+        memset(shared->data,0,32*sizeof(AirOption));
+        shared->count=count;
+        shared->data[0].action=1;shared->data[0].scaler=2;
+        strcpy(shared->data[0].label,"Music App");
+        strcpy(shared->data[1].label,"MO_MUS");
+        shared->data[count-1].action=46;
+        assert(!addAudioRows(7));
+        strcpy(shared->data[2].label,"MO_SFX");
+        AirOption before[32];memcpy(before,shared->data,sizeof(before));
+        assert(fillAudio(8)==108 && fillAudio(8)==108);
+        assert(shared->count==(count>17?32:count+LA_COUNT+1));
+        assert(!memcmp(before,shared->data,(count-1)*sizeof(AirOption)));
+        assert(shared->data[shared->count-1].action==46);
+        assert(!wcscmp(showAudio(8,7,1,0),L"Existing option"));
+        BYTE adjusted=0;
+        assert(scrollAudio(0,-92,1,&adjusted)==1 && adjusted && !chosenPlayer);
+        if(count>18 && count<32)assert(audioRow(7,count-1)==LA_APP);
+        int apps=0;
+        for(int j=0;j<shared->count;j++)apps+=audioRow(7,j)==LA_APP;
+        assert(apps==(count<32));
+    }
+    puts("PASS reordered sliders, duplicate names, third-party input and 4-32 occupied slots");
     assert(DeleteFileW(menuPath));
     free(mockScreens[7].options.data);free(mockScreens[60].options.data);
     puts("PASS shared menu edits, wraparound, INI save, duplicate prevention, reset confirmation and input delegation");

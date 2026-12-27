@@ -1,4 +1,4 @@
-# Build Liberty Air 4.0.2
+# Build Liberty Air 4.0.3
 
 Use x64 Windows 11 with the system .NET Framework 4.8, WPF, PowerShell and Zig 0.13.0. From this source directory, run `./build.ps1 -Zig 'C:\path\to\zig.exe'`. The script builds the helpers, ASI, offline tests and self-contained installer. The silent tracks, seed and MinHook source are included.
 

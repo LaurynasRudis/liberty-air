@@ -90,6 +90,8 @@ static partial class Install {
     File.WriteAllBytes(testAsi,saved);
     var earlier=Write(game,music,back,a,true,1,false,0);
     var note=Path.Combine(earlier.Backup,"Restore.txt");
+    File.WriteAllText(note,File.ReadAllText(note).Replace("4.0.3 rollback","4.0.2 rollback"));
+    Assert(Recent(game,back,Package()).CanRestore,"4.0.2 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.0.2 rollback","4.0.1 rollback")+"\nNew      "+other);
     File.Delete(Path.Combine(earlier.Backup,"Complete.txt"));
     RemoveCore(game,music,back,earlier.Backup,0);

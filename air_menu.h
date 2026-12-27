@@ -4,7 +4,7 @@
 typedef struct {
     BYTE action;
     char label[16];
-    BYTE padding;
+    BYTE rowTag; // CE alignment byte. Keep foreign rows with identical text independent.
     short preference;
     BYTE scaler,display;
 } AirOption;
@@ -49,7 +49,8 @@ static int audioRow(int page,int row){
     if(!a->data || row>=a->count || a->count>a->capacity || a->count>50)return -1;
     AirOption *o=a->data+row;
     if(o->action!=1 || o->preference!=0 || o->display!=0 || o->scaler!=2)return -1;
-    for(int i=0;i<LA_COUNT;i++)if(!memcmp(o->label,menuNames[i],16))return i;
+    unsigned id=o->rowTag-0xa0;
+    if(id<LA_COUNT && !memcmp(o->label,menuNames[id],16))return (int)id;
     return -1;
 }
 static int addAudioRows(int page){
@@ -57,20 +58,28 @@ static int addAudioRows(int page){
     AirPage *s=audioPages+page;
     AirOptions *a=&s->options;
     if(memcmp(s->header,"MH_AUD",7) || !a->data || a->count<3 || a->count>a->capacity ||
-       a->count>50 || a->data[a->count-1].action!=46 ||
-       memcmp(a->data[0].label,"MO_SFX",7) || memcmp(a->data[1].label,"MO_MUS",7))return 0;
-    for(int j=0;j<a->count;j++)if(audioRow(page,j)==LA_VISIBLE)return a->count;
-    if(a->count+LA_COUNT+1>32)return 0;
-    // Keep the native end marker and let the game own all memory, including
-    // growth and destruction on an episode or language change.
+       a->count>32 || a->data[a->count-1].action!=46)return 0;
+    int sfx=0,music=0;
+    for(int j=0;j<a->count-1;j++){
+        if(audioRow(page,j)>=0)return a->count;
+        sfx|=!memcmp(a->data[j].label,"MO_SFX",7);
+        music|=!memcmp(a->data[j].label,"MO_MUS",7);
+    }
+    if(!sfx || !music || a->count==32)return 0;
+    // Keep existing rows and the end marker. Drop the spacer first on crowded pages.
+    static const BYTE priority[]={LA_APP,LA_GAIN,LA_VISIBLE,LA_OPEN,LA_PLAY,LA_BREAK,LA_STAY,
+                                  LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_ZIT,LA_OUTPUT,LA_RESET};
+    _Static_assert(sizeof(priority)==LA_COUNT,"Menu priorities");
+    int slots=32-a->count;
     AirOption end=a->data[a->count-1];
-    for(int i=-1;i<LA_COUNT;i++){
+    for(int j=slots>LA_COUNT?-1:0;j<LA_COUNT && j<slots;j++){
         AirOption *last=appendAudio(a,0);
         *last=end;
         AirOption *o=a->data+a->count-2;
         memset(o,0,sizeof(*o));
-        if(i<0){o->display=100;continue;}
-        o->action=1;o->scaler=2;
+        if(j<0){o->display=100;continue;}
+        int i=slots<LA_COUNT?priority[j]:j;
+        o->action=1;o->scaler=2;o->rowTag=0xa0+i;
         memcpy(o->label,menuNames[i],16);
     }
     return a->count;
@@ -198,20 +207,34 @@ static BYTE __cdecl scrollAudio(int row,int accepted,int direction,BYTE *adjuste
     }
     return 0;
 }
-// Both routines must match the same implementation. The stock game owns
-// its row allocator, navigation sounds and preference saving in either case.
+// MinHook preserves an existing near jump in the trampoline. Chain each
+// handler independently, including mixed stock, FusionFix and other mods.
 static int menuRoute;
-static int menuImplementation(const BYTE *fill,const BYTE *scroll,HMODULE fix,DWORD base){
-    int stock=!memcmp(fill,"\x55\x8b\xec\x83\xe4\xf8\x83\xec\x4c\xa1",10)
-       && !memcmp(scroll,"\x57\x8b\x7c\x24\x08\x85\xff\x0f\x88\x40\x01\x00\x00\xa1",14);
-    if(stock){
-        if(!memcmp(fill+14,"\x33\xc9\x8d\x04\x40\xba\x84\x00\x00\x00\x0f\xb7\x04\xc5",14)
-           && wordAt((BYTE*)fill+28)==base+0x15d33a4
-           && wordAt((BYTE*)scroll+14)==base+0xd60c40
-           && !memcmp(scroll+18,"\x8d\x0c\x40\x0f\xb7\x14\xcd",7))return 1;
-        return 0;
+static int menuRedirect(const BYTE *entry){
+    if(entry[0]!=0xe9)return 0;
+    uintptr_t target=(uintptr_t)entry+5+wordAt((BYTE*)entry+1);
+    for(int hop=0;hop<6;hop++){
+        MEMORY_BASIC_INFORMATION info;
+        BYTE bytes[5];
+        if(target-(uintptr_t)entry<5 || !VirtualQuery((void*)target,&info,sizeof(info)) ||
+           info.State!=MEM_COMMIT || (info.Protect&PAGE_GUARD) ||
+           !(info.Protect&(PAGE_EXECUTE|PAGE_EXECUTE_READ|PAGE_EXECUTE_READWRITE|PAGE_EXECUTE_WRITECOPY)) ||
+           !readRadio(target,bytes,sizeof(bytes)))return 0;
+        if(bytes[0]!=0xe9)return 1;
+        target+=5+wordAt(bytes+1);
     }
-    return fix && ownedJump((BYTE*)fill,fix) && ownedJump((BYTE*)scroll,fix)?2:0;
+    return 0;
+}
+static int menuImplementation(const BYTE *fill,const BYTE *scroll,HMODULE fix,DWORD base){
+    int originalFill=!memcmp(fill,"\x55\x8b\xec\x83\xe4\xf8\x83\xec\x4c\xa1",10)
+       && !memcmp(fill+14,"\x33\xc9\x8d\x04\x40\xba\x84\x00\x00\x00\x0f\xb7\x04\xc5",14)
+       && wordAt((BYTE*)fill+28)==base+0x15d33a4;
+    int originalScroll=!memcmp(scroll,"\x57\x8b\x7c\x24\x08\x85\xff\x0f\x88\x40\x01\x00\x00\xa1",14)
+       && wordAt((BYTE*)scroll+14)==base+0xd60c40
+       && !memcmp(scroll+18,"\x8d\x0c\x40\x0f\xb7\x14\xcd",7);
+    if(originalFill && originalScroll)return 1;
+    if(fix && ownedJump((BYTE*)fill,fix) && ownedJump((BYTE*)scroll,fix))return 2;
+    return (originalFill || menuRedirect(fill)) && (originalScroll || menuRedirect(scroll))?3:0;
 }
 static void installAirMenu(void){
     if(!menuEnabled)return;
@@ -219,17 +242,24 @@ static void installAirMenu(void){
     BYTE *fill=GAME(0x8b5e30),*scroll=GAME(0x8bfe90),*value=GAME(0x8b7fe0);
     HMODULE fix=GetModuleHandleW(L"GTAIV.EFLC.FusionFix.asi");
     menuRoute=menuImplementation(fill,scroll,fix,(DWORD)(uintptr_t)imageBase);
-    if(!menuRoute ||
-       memcmp(value,"\x8b\x4c\x24\x10\x57\x33\xff\x85\xc9",9) ||
-       memcmp(GAME(0x5beed0),"\x56\x8b\xf1\x0f\xb7\x46\x06\x66\x39\x46\x04",11) ||
+    if(!menuRoute)return;
+    if(memcmp(value,"\x8b\x4c\x24\x10\x57\x33\xff\x85\xc9",9)){
+        if(!menuRedirect(value))return;
+        menuRoute=3;
+    }
+    if(memcmp(GAME(0x5beed0),"\x56\x8b\xf1\x0f\xb7\x46\x06\x66\x39\x46\x04",11) ||
        wordAt(fill+10)!=(DWORD)(uintptr_t)GAME(0x1160c40) ||
        wordAt(scroll+0x19)!=(DWORD)(uintptr_t)GAME(0x19d33a4) ||
        memcmp(GAME(0x8b60d5),"\xe8\x06\x1f\x00\x00",5))return;
     currentPage=(int*)GAME(0x1160c40);audioPages=(AirPage*)GAME(0x19d3390);
     appendAudio=(AppendAirOption)GAME(0x5beed0);
     menuReady=-2;
-    if(MH_CreateHook(value,showAudio,(LPVOID*)&previousValue)!=MH_OK ||
-       MH_CreateHook(scroll,scrollAudio,(LPVOID*)&previousScroll)!=MH_OK ||
-       MH_CreateHook(fill,fillAudio,(LPVOID*)&previousFill)!=MH_OK)return;
+    if(MH_CreateHook(value,showAudio,(LPVOID*)&previousValue)!=MH_OK)return;
+    if(MH_CreateHook(scroll,scrollAudio,(LPVOID*)&previousScroll)!=MH_OK){
+        MH_RemoveHook(value);return;
+    }
+    if(MH_CreateHook(fill,fillAudio,(LPVOID*)&previousFill)!=MH_OK){
+        MH_RemoveHook(scroll);MH_RemoveHook(value);return;
+    }
     menuReady=1;
 }

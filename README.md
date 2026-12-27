@@ -1,4 +1,4 @@
-# Liberty Air 4.0.2
+# Liberty Air 4.0.3
 
 Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
 
@@ -8,7 +8,7 @@ For build instructions see [BUILD.md](BUILD.md) in the source package.
 
 - GTA IV Complete Edition 1.2.0.59 on x64 Windows 11.
 - A 32-bit ASI loader that loads the game’s plugins folder. Setup recognizes [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader) under its supported proxy filenames. An existing compatible loader is sufficient for the plug-in. Setup checks for a recognized loader before installing.
-- FusionFix is optional. Liberty Air supports the original Audio menu on this game version and the existing FusionFix path. Both main and pause menus use the same preferences. If an unknown menu modification is detected, the installer remains available for changing the music app.
+- FusionFix is optional. Liberty Air supports the original Audio menu on this game version and the existing FusionFix path. Both main and pause menus use the same preferences. Liberty Air also tries to work with other mods that redirect the Audio menu handlers. On crowded pages, Music App gets the first available slot. A full or incompatible page stays unchanged.
 - A silent playback endpoint, either standard VB-CABLE or an unused output that will remain physically silent.
 
 **THE SELECTED OUTPUT MUST BE SILENT THROUGHOUT GAMEPLAY.**
@@ -43,6 +43,6 @@ Close GTA IV and let the helper finish restoring the player's audio route. Run L
 
 Setup checks filenames and known release binaries. If it encounters an unfamiliar binary it stops before removing anything. The safety copies and Restore.txt live under %LOCALAPPDATA%\LibertyAir\Backups. Setup never removes ASI loaders, FusionFix, audio drivers or other mods, and it does not reset Windows defaults. It does not reverse unrelated manual changes to the game or volume mixer.
 
-The eight player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The new FusionFix-free path still needs in-game validation. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
+The eight player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The original and third-party paths still need in-game validation. If menus conflict, close GTA IV, set NativeMenu=0 under [Radio] in plugins/LibertyAir2.ini and restart. You can still change the player with Setup. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
 
 Includes MinHook. The source license is in minhook-1.3.4/LICENSE.txt and the installer archive includes MinHook-LICENSE.txt.
