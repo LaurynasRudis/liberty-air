@@ -45,6 +45,15 @@ static int testMenus(int snapshots){
         assert(audioRow(id,-1)<0 && audioRow(id,a->count)<0 && audioRow(id,n-1)<0);
         for(int i=0;i<LA_COUNT;i++){
             assert(audioRow(id,n+i)==i && wcslen(showAudio(0,id,1,n+i))>0);
+            if(i==LA_PICK){
+                browseAt=0;
+                assert(!scrollAudio(n+i,-92,-1,&adjusted)&&!pickerState);
+                assert(!scrollAudio(n+i,-92,1,&adjusted)&&pickerState==PICK_REQUESTED);
+                LONG prior=chosenPlayer;
+                editRadio(LA_APP,1);assert(chosenPlayer==prior);
+                pickerState=PICK_IDLE;
+                continue;
+            }
             if(i==LA_RESET||i==LA_OUTPUT)continue;
             assert(!scrollAudio(n+i,-92,0,&adjusted));
             wchar_t oldText[40];wcscpy(oldText,showAudio(0,id,1,n+i));
@@ -78,12 +87,13 @@ static int testMenus(int snapshots){
     }
     initPlayerMenu(0);
     int expected[]={0,2,9,10,1,3,8};
+    int playerChoices=playerCount();
     assert(playerChoices==(customFile[0]?7:6));
     for(int j=1;j<=playerChoices;j++){
         editRadio(LA_APP,1);
         assert(chosenPlayer==expected[j%playerChoices] && nextPlayer(chosenPlayer,-1)==expected[j-1]);
         assert(GetPrivateProfileIntW(L"Radio",L"MusicApp",-1,menuPath)==chosenPlayer);
-        assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_APP),players[chosenPlayer].label));
+        assert(!wcscmp(showAudio(0,60,1,rows[1]+LA_APP),chosenPlayer==CUSTOM_PLAYER?customCaption:players[chosenPlayer].label));
     }
     if(customFile[0]){
         LONG original=openPlayer;
@@ -92,6 +102,8 @@ static int testMenus(int snapshots){
         assert(GetPrivateProfileIntW(L"Radio",L"OpenCustomApp",-1,menuPath)==1);
         editRadio(LA_APP,1);assert(chosenPlayer==0);
     }
+    assert(!strcmp(menuNames[LA_OUTPUT],"Output Status"));
+    routeStatus=ROUTE_ON;editRadio(LA_OUTPUT,1);assert(!wcscmp(radioSetting(LA_OUTPUT),L"Routed"));
     routeStatus=ROUTE_MISSING;editRadio(LA_OUTPUT,1);
     assert(!wcscmp(radioSetting(LA_OUTPUT),L"No output"));
     assert(sinkName(L"CABLE Input (VB-Audio Virtual Cable)"));
@@ -118,13 +130,13 @@ static int testMenus(int snapshots){
         strcpy(shared->data[2].label,"MO_SFX");
         AirOption before[32];memcpy(before,shared->data,sizeof(before));
         assert(fillAudio(8)==108 && fillAudio(8)==108);
-        assert(shared->count==(count>17?32:count+LA_COUNT+1));
+        assert(shared->count==(count+LA_COUNT+1>32?32:count+LA_COUNT+1));
         assert(!memcmp(before,shared->data,(count-1)*sizeof(AirOption)));
         assert(shared->data[shared->count-1].action==46);
         assert(!wcscmp(showAudio(8,7,1,0),L"Existing option"));
         BYTE adjusted=0;
         assert(scrollAudio(0,-92,1,&adjusted)==1 && adjusted && !chosenPlayer);
-        if(count>18 && count<32)assert(audioRow(7,count-1)==LA_APP);
+        if(count>32-LA_COUNT && count<32)assert(audioRow(7,count-1)==LA_APP);
         int apps=0;
         for(int j=0;j<shared->count;j++)apps+=audioRow(7,j)==LA_APP;
         assert(apps==(count<32));

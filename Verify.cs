@@ -66,6 +66,24 @@ static partial class Install {
     using(var child=System.Diagnostics.Process.Start(test)){
        Assert(child.WaitForExit(10000)&&child.ExitCode==0,"custom player bridge");
     }
+    var beforePicker=File.ReadAllBytes(testIni);
+    Assert(!CustomPlayer.SaveChoice(testIni,testPlayer,null)&&File.ReadAllBytes(testIni).SequenceEqual(beforePicker),"cancel picker");
+    bool refused=false;
+    try{CustomPlayer.SaveChoice(testIni,"nonexistent.exe",true);}catch(IOException){refused=true;}
+    Assert(refused&&File.ReadAllBytes(testIni).SequenceEqual(beforePicker),"reject invalid .exe");
+    string secondPlayer=Path.Combine(baseDir,"Second Player.exe");
+    File.Copy(testPlayer,secondPlayer);
+    Assert(CustomPlayer.SaveChoice(testIni,testPlayer,true)&&CustomPlayer.AutoOpen(testIni,testPlayer),"picker auto");
+    Assert(!CustomPlayer.AutoOpen(testIni,secondPlayer)&&Read(testIni,"MusicApp","")=="8"&&Read(testIni,"OpenMusicApp","")=="0","picker isolation");
+    string secondIni=Path.Combine(Path.GetDirectoryName(testIni),"Second.ini");
+    File.Copy(testIni,secondIni);
+    Assert(CustomPlayer.SaveChoice(secondIni,secondPlayer,false)&&CustomPlayer.Read(secondIni)==secondPlayer&&!CustomPlayer.AutoOpen(secondIni,secondPlayer),"second player");
+    test.Arguments="--picker-result";
+    using(var child=System.Diagnostics.Process.Start(test)){
+       Assert(child.WaitForExit(10000)&&child.ExitCode==0,"live picker result");
+    }
+    Assert(CustomPlayer.Read(testIni)==secondPlayer&&Read(testIni,"OpenCustomApp","")=="0","same INI replaced");
+    CustomPlayer.SaveChoice(testIni,testPlayer,true);
     foreach(int id in new[]{9,10,4,5,6,7}){
         Write(customGame,testMusic,testBack,b,false,id,false,0);
         Assert(Read(testIni,"MusicApp","")==id.ToString(),"player ID roundtrip");
@@ -140,6 +158,8 @@ static partial class Install {
     File.WriteAllBytes(testAsi,saved);
     var earlier=Write(game,music,back,a,true,1,false,0);
     var note=Path.Combine(earlier.Backup,"Restore.txt");
+    File.WriteAllText(note,File.ReadAllText(note).Replace("4.2.0 rollback","4.1.1 rollback"));
+    Assert(Recent(game,back,Package()).CanRestore,"4.1.1 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.1 rollback","4.1.0 rollback"));
     Assert(Recent(game,back,Package()).CanRestore,"4.1.0 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.0 rollback","4.0.3 rollback"));

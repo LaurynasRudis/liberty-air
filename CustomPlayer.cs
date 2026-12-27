@@ -41,4 +41,35 @@ static class CustomPlayer {
     }catch(FormatException){}catch(CryptographicException){}
     return "";
  }
+ [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]
+ static extern bool WritePrivateProfileString(string section,string key,string value,string path);
+ static string Get(string ini,string key){
+    var buf=new StringBuilder(2048);
+    GetPrivateProfileString("Radio",key,"",buf,buf.Capacity,ini);
+    return buf.ToString();
+ }
+ public static bool AutoOpen(string ini,string path){
+    return String.Equals(Read(ini),path,StringComparison.OrdinalIgnoreCase)&&Get(ini,"OpenCustomApp")=="1";
+ }
+ static void Put(string ini,string key,string value){
+    if(!WritePrivateProfileString("Radio",key,value,ini)||Get(ini,key)!=value)
+       throw new IOException("Unable to save the music app setting.");
+ }
+ // Commit the three related settings together. A cancelled dialog writes nothing.
+ public static bool SaveChoice(string ini,string exe,bool? auto){
+    if(!auto.HasValue)return false;
+    string blob=Encode(exe);
+    if((File.GetAttributes(ini)&(FileAttributes.ReparsePoint|FileAttributes.ReadOnly))!=0)
+       throw new IOException("The Liberty Air settings file must be writable and local.");
+    string stage=ini+"."+Guid.NewGuid().ToString("N")+".tmp";
+    try{
+       File.Copy(ini,stage);
+       Put(stage,"CustomPlayer",blob);
+       Put(stage,"OpenCustomApp",auto.Value?"1":"0");
+       Put(stage,"MusicApp",Id.ToString());
+       if(Read(stage)!=exe)throw new IOException("Unable to verify the selected player.");
+       File.Replace(stage,ini,null);
+       return true;
+    }finally{if(File.Exists(stage))File.Delete(stage);}
+ }
 }

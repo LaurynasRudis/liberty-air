@@ -118,7 +118,15 @@ int main(int argc,char **argv){
  swprintf(route,512,L"\\\\?\\SWD#MMDEVAPI#%ls#{e6327cad-dcec-4949-ae8a-991e976a79d2}",endpoint);
  if(check){wprintf(L"Silent output ready, %ls pid=%lu\n",players[activePlayer].label,selectedProcess());return 0;}
  if(verify)return routed(selectedProcess())?0:10;
+ // A closed player can still have a helper waiting to restore its route.
+ // A different custom player must not wait on that helper's lock.
  wchar_t mutexName[80];swprintf(mutexName,80,L"Local\\LibertyAir4Route_%d",activePlayer);
+ if(activePlayer==CUSTOM_PLAYER){
+    wchar_t key[MAX_PATH];wcscpy(key,customFile);CharLowerBuffW(key,(DWORD)wcslen(key));
+    DWORD id=2166136261u;
+    for(const wchar_t *p=key;*p;p++)id=(id^*p)*16777619u;
+    swprintf(mutexName,80,L"Local\\LibertyAir4Route_Custom_%08lx",id);
+ }
  HANDLE lock=CreateMutexW(NULL,FALSE,mutexName);
  if(!lock)return finish(5);
  status(ROUTE_READY);

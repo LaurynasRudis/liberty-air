@@ -29,28 +29,52 @@ static DWORD confirmUntil;
 static int confirmPage;
 static volatile LONG chosenPlayer,openPlayer,openCustom,routeStatus;
 static volatile DWORD playerEdit;
-enum { LA_VISIBLE,LA_STAY,LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_GAIN,LA_BREAK,LA_PLAY,LA_ZIT,LA_APP,LA_OPEN,LA_OUTPUT,LA_RESET,LA_COUNT };
+enum { LA_VISIBLE,LA_STAY,LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_GAIN,LA_BREAK,LA_PLAY,LA_ZIT,LA_APP,LA_OPEN,LA_PICK,LA_OUTPUT,LA_RESET,LA_COUNT };
 static const char menuNames[LA_COUNT][16]={
     "Liberty Air HUD","Radio Display","Radio Position","Radio Size","Radio Opacity","Scroll Speed",
-    "Music Volume","DJ Breaks","Auto Play","ZiT Tagging","Music App","Open Music App","Air Output","Reset Air Prefs"
+    "Music Volume","DJ Breaks","Auto Play","ZiT Tagging","Music App","Open Music App","Select App","Output Status","Reset Air Prefs"
 };
 static const wchar_t *const menuKeys[LA_COUNT]={
     L"ShowRadioScreen",L"RDS",L"StereoPosition",L"StereoScale",L"StereoOpacity",L"RDSStepMs",
-    L"LiveLevel",L"BreakMin",L"AutoPlay",L"ZiT",L"MusicApp",L"OpenMusicApp",NULL,NULL
+    L"LiveLevel",L"BreakMin",L"AutoPlay",L"ZiT",L"MusicApp",L"OpenMusicApp",NULL,NULL,NULL
 };
 static const int speeds[]={410,300,215,155,100};
 static const wchar_t *const speedNames[]={L"Very Slow",L"Slow",L"Normal",L"Fast",L"Very Fast"};
 static const int breaksMin[]={1,2,3,5,8},breaksMax[]={1,2,5,7,10};
 static const wchar_t *const menuPos[]={L"Lower Right",L"Lower Left",L"Upper Left",L"Upper Right",L"Top Center",L"Bottom Center"};
 // Retain a saved older preset for this session without filling the new menu with it.
-static int playerOrder[PLAYER_COUNT],playerChoices;
+static int playerOrder[PLAYER_COUNT],baseChoices;
+enum { PICK_IDLE,PICK_REQUESTED,PICK_OPEN,PICK_SWITCH };
+static volatile LONG pickerState,customPresent;
+static DWORD browseAt;
+static SRWLOCK labelLock=SRWLOCK_INIT;
+static wchar_t customCaption[32];
+static void publishCustomName(void){
+    // The menu receives a short label only. The worker owns both full paths.
+    AcquireSRWLockExclusive(&labelLock);
+    size_t len=wcslen(customName);
+    if(len>4)len-=4;
+    int j=0;
+    for(;j<18 && j<(int)len;j++){
+        wchar_t c=customName[j];
+        customCaption[j]=(c<32 || c==L'~' || c==L'%' || (c>=0xd800 && c<=0xdfff))?L' ':c;
+    }
+    customCaption[j]=0;
+    if(len>18)wcscat(customCaption,L"...");
+    if(!customCaption[0])wcscpy(customCaption,L"App missing");
+    InterlockedExchange(&customPresent,customFile[0]!=0);
+    ReleaseSRWLockExclusive(&labelLock);
+}
+static int playerCount(void){return baseChoices+(customPresent?1:0);}
 static void initPlayerMenu(int saved){
     static const int primary[]={0,2,AMAZON_PLAYER,TIDAL_PLAYER,1,3};
-    memcpy(playerOrder,primary,sizeof(primary));playerChoices=sizeof(primary)/sizeof(primary[0]);
-    if(saved>=4 && saved<=7)playerOrder[playerChoices++]=saved;
-    if(customFile[0])playerOrder[playerChoices++]=CUSTOM_PLAYER;
+    memcpy(playerOrder,primary,sizeof(primary));baseChoices=sizeof(primary)/sizeof(primary[0]);
+    if(saved>=4 && saved<=7)playerOrder[baseChoices++]=saved;
+    playerOrder[baseChoices]=CUSTOM_PLAYER;
+    publishCustomName();
 }
 static int nextPlayer(int current,int dir){
+    int playerChoices=playerCount();
     for(int j=0;j<playerChoices;j++)if(playerOrder[j]==current)
         return playerOrder[(j+playerChoices+dir)%playerChoices];
     return playerOrder[dir<0?playerChoices-1:0];
@@ -80,7 +104,7 @@ static int addAudioRows(int page){
     }
     if(!sfx || !music || a->count==32)return 0;
     // Keep existing rows and the end marker. Drop the spacer first on crowded pages.
-    static const BYTE priority[]={LA_APP,LA_GAIN,LA_VISIBLE,LA_OPEN,LA_PLAY,LA_BREAK,LA_STAY,
+    static const BYTE priority[]={LA_APP,LA_PICK,LA_OPEN,LA_GAIN,LA_VISIBLE,LA_PLAY,LA_BREAK,LA_STAY,
                                   LA_POS,LA_SIZE,LA_OPACITY,LA_SPEED,LA_ZIT,LA_OUTPUT,LA_RESET};
     _Static_assert(sizeof(priority)==LA_COUNT,"Menu priorities");
     int slots=32-a->count;
@@ -135,10 +159,16 @@ static const wchar_t *radioSetting(int i){
         break;
     case LA_PLAY: return autoplay?L"On":L"Off";
     case LA_ZIT: return !zitReady?L"Unavailable":enableZit?L"On":L"Off";
-    case LA_APP:return chosenPlayer==CUSTOM_PLAYER&&!customFile[0]?L"App missing":players[chosenPlayer].label;
+    case LA_APP:
+        if(chosenPlayer!=CUSTOM_PLAYER)return players[chosenPlayer].label;
+        AcquireSRWLockShared(&labelLock);
+        wcscpy(values[i],customCaption);
+        ReleaseSRWLockShared(&labelLock);
+        break;
+    case LA_PICK:return L"Browse .exe >";
     case LA_OPEN:return (chosenPlayer==CUSTOM_PLAYER?openCustom:openPlayer)?L"Auto":L"Manual";
     case LA_OUTPUT:{
-        static const wchar_t *states[]={L"Checking",L"Ready",L"Open player",L"Routed",L"No output",L"Check default",L"Check routing",L"Switching"};
+        static const wchar_t *states[]={L"Checking",L"Ready",L"Waiting for app",L"Routed",L"No output",L"Check default",L"Check routing",L"Switching"};
         LONG status=routeStatus;return states[status>=0 && status<=ROUTE_SWITCH?status:ROUTE_ERROR];
     }
     case LA_RESET: return resetArmed()?L"Left to reset":L"Defaults";
@@ -180,6 +210,7 @@ static void applyRadio(int i,int value){
 }
 static void editRadio(int i,int dir){
     int value;
+    if(pickerState!=PICK_IDLE)return;
     if(i!=LA_RESET)confirmUntil=0;
     switch(i){
     case LA_STAY: value=rdsMode==2?1:2;break;
@@ -195,6 +226,12 @@ static void editRadio(int i,int dir){
     }
     case LA_APP:value=nextPlayer(chosenPlayer,dir);break;
     case LA_OPEN:value=!(chosenPlayer==CUSTOM_PLAYER?openCustom:openPlayer);break;
+    case LA_PICK:
+        if(dir>0 && (!browseAt || GetTickCount()-browseAt>=900)){
+            browseAt=GetTickCount();
+            InterlockedCompareExchange(&pickerState,PICK_REQUESTED,PICK_IDLE);
+        }
+        return;
     case LA_OUTPUT:return;
     case LA_PLAY:value=!autoplay;break;
     case LA_ZIT:if(!zitReady)return;value=!enableZit;break;

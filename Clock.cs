@@ -157,6 +157,14 @@ class Clock {
    Decide(false,false,true,false,true,Status.Paused)==GameOp.None &&
    Decide(true,false,false,false,true,Status.Playing)==GameOp.None;
  }
+ static void PublishTrack(MemoryMappedViewAccessor view,ref int version,string title,string artist){
+  view.Write(128,++version);
+  var bytes=System.Text.Encoding.Unicode.GetBytes(title+"\0");
+  view.WriteArray(140,bytes,0,bytes.Length);
+  bytes=System.Text.Encoding.Unicode.GetBytes(artist+"\0");
+  view.WriteArray(332,bytes,0,bytes.Length);
+  view.Write(128,++version);
+ }
  static int Main(string[] args){
   try{return Run(args);}
   catch(Exception e){
@@ -165,6 +173,7 @@ class Clock {
   }
  }
  static int Run(string[] args){
+  if(args.Length==2 && args[0]=="--pick")return PlayerPicker.Run(args[1]);
   if(args.Length>1 && (!Int32.TryParse(args[1],out player)||player<0||player>=sessionIds.Length))return 21;
   if(player==CustomPlayer.Id){
    string exe=CustomPlayer.Read(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"LibertyAir2.ini"));
@@ -183,7 +192,15 @@ class Clock {
    }
    player=CustomPlayer.Id;sessionIds[player][0]=@"C:\Player\CustomTest.exe";
    if(!Matches("CustomTest.exe")||!Matches(sessionIds[player][0])||Matches(@"D:\Other\CustomTest.exe"))return 22;
-   player=0;Console.WriteLine("PASS player identity isolation");
+   using(var sample=MemoryMappedFile.CreateNew(null,4096))
+   using(var data=sample.CreateViewAccessor()){
+      int sequence=0;
+      PublishTrack(data,ref sequence,"Song","Artist");
+      if(data.ReadInt16(140)!='S'||data.ReadInt16(332)!='A')return 24;
+      PublishTrack(data,ref sequence,"","");
+      if(data.ReadInt16(140)!=0||data.ReadInt16(332)!=0||data.ReadInt32(128)!=4)return 24;
+   }
+   player=0;Console.WriteLine("PASS player identity isolation and stale title removal");
    if(!GameTest() || !MenuTest())return 7;
    Console.WriteLine("PASS stale Playing, delayed Paused, fresh PCM confirmation, lost route and manual pause");
    Console.WriteLine("PASS pause ownership, user pause, station break, route loss and changed track");
@@ -247,7 +264,12 @@ class Clock {
      }
      if(s==null){
       if(test)return 2;
-      if(++noSession>40 && gameOwned){gameOwned=false;view.Write(92,0);view.Write(100,-5);}
+      ++noSession;
+      if(player==CustomPlayer.Id && noSession==5){
+       pending=null;lastMeta=0;title=artist="";
+       PublishTrack(view,ref version,title,artist);
+      }
+      if(noSession>40 && gameOwned){gameOwned=false;view.Write(92,0);view.Write(100,-5);}
       view.Write(12,ours||gameOwned?2:0);view.Write(0,Environment.TickCount);Thread.Sleep(300);continue;
      }
      var t=s.GetTimelineProperties();
@@ -284,14 +306,10 @@ class Clock {
        var read=pending;pending=null;
        var info=read.GetResults();
        string a=Clean(info.Artist),t2=Clean(info.Title);
-       if(t2!="" && (t2!=title || a!=artist)){
+       if(t2=="")a="";
+       if((t2!="" || player==CustomPlayer.Id) && (t2!=title || a!=artist)){
         title=t2;artist=a;
-        view.Write(128,++version);
-        var bytes=System.Text.Encoding.Unicode.GetBytes(title+"\0");
-        view.WriteArray(140,bytes,0,bytes.Length);
-        bytes=System.Text.Encoding.Unicode.GetBytes(artist+"\0");
-        view.WriteArray(332,bytes,0,bytes.Length);
-        view.Write(128,++version);
+        PublishTrack(view,ref version,title,artist);
        }
       }
       if(pending!=null && unchecked(now-lastMeta)>4000)pending=null;

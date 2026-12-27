@@ -1,4 +1,4 @@
-# Liberty Air 4.1.1
+# Liberty Air 4.2.0
 
 Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
 
@@ -32,7 +32,13 @@ The Amazon Music and TIDAL desktop presets are experimental. If automatic launch
 
 Select **Custom desktop app** and choose **Browse .exe**. Pick the trusted local executable that plays the music. You can keep it closed until you start it yourself or check **Open with GTA IV**. Automatic launch starts off for each new file. The game waits for a silent output before opening the player. It passes no extra arguments.
 
-The installer remembers one custom app for this Windows account. Choose **Custom app** in the game to return to it after using a preset. Rerun setup to change the executable or if the file has moved. The custom launch setting is independent of the presets.
+From the main or pause menu, go to **Options → Audio → Select App** and press **Right**. Choose the trusted player .exe in the Windows dialog. Choose **Yes** to open it automatically or **No** to start it yourself. Cancel at either step to keep your current settings. Fullscreen play may minimize while the dialog is open.
+
+Your selection takes effect once the old player disconnects. **Music App** shows the file name without the extension. You can switch back to that player after using a preset. **Open Music App** changes its saved Auto or Manual preference independently of the presets. Changing a player requires no game restart. Setup and the in-game picker share one custom selection for this Windows account.
+
+**Output Status** reports the silent audio route. *Waiting for app* means the selected player has not been detected, and *Routed* means Windows is sending that player to the chosen silent device. Change the device in setup. The status does not indicate whether a song is playing.
+
+The radio display keeps the Liberty Air station name and shows artist and track metadata when available. Without a title, Always On shows ON AIR and Fade Out hides the panel.
 
 Use shared audio mode. The router checks the full process path. Launchers, browser tabs, Store aliases, and players that use a separate executable for playback may not work. Track names, transport controls and timed breaks need compatible Windows media sessions. If the player has no matching session, start playback in the app.
 

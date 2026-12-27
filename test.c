@@ -164,6 +164,33 @@ int main(int argc,char **argv){
         if(!event)return 7;
         SetEvent(event);CloseHandle(event);return 0;
     }
+    if(argc==2 && !strcmp(argv[1],"--picker-result")){
+        wchar_t ini[MAX_PATH];
+        assert(GetFullPathNameW(L"LibertyAir2.ini",MAX_PATH,ini,NULL)>0);
+        initPlayerMenu(0);assert(playerCount()==6);
+        pickerState=PICK_OPEN;
+        assert(!pickerDone(1) && pickerState==PICK_IDLE && !chosenPlayer && !menuFailures);
+        pickerState=PICK_OPEN;
+        assert(!pickerDone(2) && !chosenPlayer && menuFailures==1);
+        assert(pickerDone(0) && pickerState==PICK_SWITCH);
+        adoptPickedPlayer(ini);
+        assert(chosenPlayer==CUSTOM_PLAYER && openCustom==1 && pickerState==PICK_IDLE);
+        assert(playerCount()==7 && nextPlayer(0,-1)==CUSTOM_PLAYER);
+        assert(!wcscmp(radioSetting(LA_APP),L"My Player"));
+        assert(!wcscmp(radioSetting(LA_OPEN),L"Auto"));
+        activePlayer=CUSTOM_PLAYER;
+        // Mimic the helper replacing the INI while the ASI is already loaded.
+        wchar_t replacement[MAX_PATH];
+        assert(GetFullPathNameW(L"Second.ini",MAX_PATH,replacement,NULL)>0);
+        assert(ReplaceFileW(ini,replacement,NULL,0,NULL,NULL));
+        assert(pickerDone(0) && pickerState==PICK_SWITCH);
+        adoptPickedPlayer(ini);
+        assert(chosenPlayer==activePlayer && !openCustom && pickerState==PICK_IDLE);
+        assert(!wcscmp(radioSetting(LA_APP),L"Second Player"));
+        assert(!wcscmp(radioSetting(LA_OPEN),L"Manual"));
+        puts("PASS live picker, cancellation, failure, same-ID replacement and preference reload");
+        return 0;
+    }
     if(argc==2 && !strcmp(argv[1],"--custom-player")){
         assert(loadCustomPlayer(L".\\LibertyAir2.ini"));
         activePlayer=CUSTOM_PLAYER;

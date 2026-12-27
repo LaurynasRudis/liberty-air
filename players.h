@@ -28,7 +28,7 @@ static int customAvailable(void){
     return attr!=INVALID_FILE_ATTRIBUTES && !(attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
            GetDriveTypeW(root)==DRIVE_FIXED;
 }
-// Only the local account's setup selection is accepted. No command line or
+// Only the local account's picker selection is accepted. No command line or
 // shell association is read from the configuration.
 static int loadCustomPlayer(const wchar_t *ini){
     wchar_t encoded[2048],full[MAX_PATH];
