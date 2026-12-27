@@ -225,7 +225,7 @@ static DWORD WINAPI worker(LPVOID arg){
     LOG("RDS=%ld step=%ld hud_entry=%02x text_entry=%02x ZiT=%d tags=%ld",rdsMode,rdsSpeed,hudEntry,textEntry,zitReady,tagCount);
     LOG("Factory dial layout=%d (1 verified), vehicle audio effects=%d",clockLayout,authentic);
     LOG("Native HUD=%d name=%d keyboard=%d pad=%d DJ range=%ld-%ld",hudHook,textHook,keysOn,padRead!=NULL,djMin,djMax);
-    LOG("Liberty Air 4.2.0 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
+    LOG("Liberty Air 1.0 | native decoder=%d (1=ready) | Level=%ld LiveLevel=%ld",status,level,liveLevel);
     LOG("Mixer hook=%d (1=installed 0=disabled negative=decoder fallback)",mixHook);
     if(status!=1){if(logfile)fclose(logfile);return 0;}
     CoInitializeEx(NULL,COINIT_MULTITHREADED);

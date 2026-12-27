@@ -7,6 +7,7 @@ using Windows.Media.Control;
 using Manager=Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager;
 using Session=Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 using Status=Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus;
+[assembly:System.Reflection.AssemblyTitle("Liberty Air Clock")]
 class Clock {
  static T Wait<T>(Windows.Foundation.IAsyncOperation<T> op){
   for(int j=0;j<200 && op.Status==Windows.Foundation.AsyncStatus.Started;j++)Thread.Sleep(10);

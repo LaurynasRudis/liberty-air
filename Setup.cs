@@ -11,7 +11,6 @@ using System.Windows.Media.Imaging;
 using System.Diagnostics;
 using System.Threading;
 [assembly:AssemblyTitle("Liberty Air Radio Setup")]
-[assembly:AssemblyVersion("4.2.0.0")]
 class Setup {
  Window w;
  TextBox folder;

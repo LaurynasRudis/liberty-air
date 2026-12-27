@@ -158,6 +158,9 @@ static partial class Install {
     File.WriteAllBytes(testAsi,saved);
     var earlier=Write(game,music,back,a,true,1,false,0);
     var note=Path.Combine(earlier.Backup,"Restore.txt");
+    Assert(File.ReadLines(note).First()=="Liberty Air 1.0 rollback","public release number");
+    File.WriteAllText(note,File.ReadAllText(note).Replace(ReleaseInfo.Receipt,"Liberty Air 4.2.0 rollback"));
+    Assert(Recent(game,back,Package()).CanRestore,"4.2.0 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.2.0 rollback","4.1.1 rollback"));
     Assert(Recent(game,back,Package()).CanRestore,"4.1.1 rollback");
     File.WriteAllText(note,File.ReadAllText(note).Replace("4.1.1 rollback","4.1.0 rollback"));

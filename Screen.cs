@@ -6,6 +6,7 @@ using System.Drawing.Imaging;
 using System.Threading;
 using System.Runtime.InteropServices;
 using System.Text;
+[assembly:System.Reflection.AssemblyTitle("Liberty Air Screen")]
 class Screen {
  static string Field(MemoryMappedViewAccessor m,int off){
     var b=new byte[192];m.ReadArray(off,b,0,192);

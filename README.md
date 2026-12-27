@@ -1,8 +1,8 @@
-# Liberty Air 4.2.0
+# Liberty Air 1.0
 
 Liberty Air routes one desktop music player through the Independence FM slot in GTA IV Complete Edition. GTA handles the vehicle acoustics. The mod provides radio displays, media controls, volume adjustment and customizable DJ breaks. Playback and metadata support depend on the player.
 
-For build instructions see [BUILD.md](BUILD.md) in the source package.
+To install, extract the archive to a separate folder and run **LibertyAirSetup.exe**. Keep the installer for updates and removal.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ The music app sends real audio to this output even when you turn the in-game rad
 
 The player menu starts with Spotify, Apple Music, Amazon Music, and TIDAL, followed by Windows Media Player and VLC. Choose **Custom desktop app** for another Windows player. A saved WMP Legacy, foobar2000, MusicBee, or AIMP selection stays available when upgrading. Once you save a different selection and restart, you can still choose the older player through the custom picker.
 
-The Amazon Music and TIDAL desktop presets are experimental. If automatic launch fails, try opening the player manually or select its executable in setup. Browser tabs share audio processes and are unsupported.
+The Amazon Music and TIDAL desktop presets are experimental. If automatic launch fails, try opening the player manually or select its executable in setup. Use a desktop music app. Liberty Air routes audio by application and cannot isolate one browser tab from other audio in the same process.
 
 ## Custom desktop player
 
@@ -41,6 +41,12 @@ Your selection takes effect once the old player disconnects. **Music App** shows
 The radio display keeps the Liberty Air station name and shows artist and track metadata when available. Without a title, Always On shows ON AIR and Fade Out hides the panel.
 
 Use shared audio mode. The router checks the full process path. Launchers, browser tabs, Store aliases, and players that use a separate executable for playback may not work. Track names, transport controls and timed breaks need compatible Windows media sessions. If the player has no matching session, start playback in the app.
+
+## Controls
+
+While tuned to Liberty Air, use Ctrl + Left / Right to go to the previous or next track, Ctrl + Down to play or pause and Ctrl + Plus / Minus to change music volume. On a controller, hold D-pad Down and flick the right stick left, right or down to go back, skip or play/pause.
+
+Ctrl + Shift + F6 toggles the display. Ctrl + Shift + F7 moves it. You can also adjust the display and DJ breaks under **Options → Audio**.
 
 ## Choose a silent output
 
@@ -59,10 +65,14 @@ The helper restores the prior per-app route after a game exit or app change. If 
 Close GTA IV and let the helper finish restoring the player's audio route. Run LibertyAirSetup.exe again. Check the game folder, then choose **Uninstall…**. No working audio output is required for removal.
 
 - **Uninstall Liberty Air** removes recognized radio files and matching silent tracks. If the original installer recorded pre-existing tracks or a standalone preferences file, it retains those originals. A safety copy includes the settings, log and ZiT entries that were removed. Changed songs and other mods are left alone. Run a Complete Scan in the game to clear stale radio entries if needed.
-- **Restore previous version and settings** brings back the complete plug-in and INI saved before the last update for this game folder. This choice keeps Liberty Air installed. It is available when setup finds a complete recognized backup from 4.0.1 or later. A manual installation may have no automatic rollback history.
+- **Restore previous version and settings** brings back the complete plug-in and INI saved before the last update for this game folder. This choice keeps Liberty Air installed. It is available when setup finds a complete, verified backup. A manual installation may have no automatic rollback history.
 
 Setup checks filenames and known release binaries. If it encounters an unfamiliar binary it stops before removing anything. The safety copies and Restore.txt live under %LOCALAPPDATA%\LibertyAir\Backups. Setup never removes ASI loaders, FusionFix, audio drivers or other mods, and it does not reset Windows defaults. It does not reverse unrelated manual changes to the game or volume mixer.
 
-The player presets rely on the app's own shared-mode output and Windows media controls. Some players require manual startup and may lack media controls, metadata or accurate track timing. Spotify and Media Player were tested for detection and routing in 4.0. The installer has been tested with temporary installations and a read-only hardware check. The original menu entry points and both menu layouts passed offline checks. The original and third-party paths still need in-game validation. If menus conflict, close GTA IV, set NativeMenu=0 under [Radio] in plugins/LibertyAir2.ini and restart. You can still change the player with Setup. Native Audio settings in plugins/LibertyAir2.log reports the selected menu path. Individual physical outputs also need user verification.
+## Compatibility and support
 
-Includes MinHook. The source license is in minhook-1.3.4/LICENSE.txt and the installer archive includes MinHook-LICENSE.txt.
+Setup requires GTA IV Complete Edition 1.2.0.59. Earlier executables are unsupported. Playback controls were tested with Spotify. Player detection and routing were also tested with Windows Media Player. Track information, controls and DJ timing depend on the player's Windows media support.
+
+If another menu mod conflicts, close the game and set NativeMenu=0 under [Radio] in plugins\LibertyAir2.ini. Restart GTA IV. You can still change players in setup. When reporting problems, include your game version, player, selected output and the relevant lines from plugins\LibertyAir2.log. Remove any personal information before posting.
+
+Liberty Air includes MinHook by Tsuda Kageyu and contributors. See MinHook-LICENSE.txt in the release archive. The source tree includes the same license in minhook-1.3.4/LICENSE.txt and build instructions in BUILD.md.

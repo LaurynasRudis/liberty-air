@@ -49,7 +49,10 @@ static partial class Install {
        if(lines.Length==0)continue;
        if(lines[0]=="Liberty Air uninstall"&&lines.Any(l=>Same(l,"Removed  "+target))&&File.Exists(commit))return null;
        bool legacy=lines[0]=="Liberty Air 4.0.1 rollback";
-       if(!legacy&&((lines[0]!="Liberty Air 4.0.2 rollback"&&lines[0]!="Liberty Air 4.0.3 rollback"&&lines[0]!="Liberty Air 4.1.0 rollback"&&lines[0]!="Liberty Air 4.1.1 rollback"&&lines[0]!="Liberty Air 4.2.0 rollback")||!File.Exists(commit)))continue;
+       bool recognized=lines[0]==ReleaseInfo.Receipt || lines[0]=="Liberty Air 4.2.0 rollback" ||
+           lines[0]=="Liberty Air 4.1.1 rollback" || lines[0]=="Liberty Air 4.1.0 rollback" ||
+           lines[0]=="Liberty Air 4.0.3 rollback" || lines[0]=="Liberty Air 4.0.2 rollback";
+       if(!legacy&&(!recognized||!File.Exists(commit)))continue;
        if(File.Exists(Path.Combine(dir,"Restored.txt")))continue;
        if(!lines.Any(l=>Same(l,"Saved    "+target)||Same(l,"New      "+target)))continue;
        var entry=new History{Folder=dir,Notes=lines,NewInstall=lines.Any(l=>Same(l,"New      "+target))};
